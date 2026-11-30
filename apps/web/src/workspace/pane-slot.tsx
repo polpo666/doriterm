@@ -1,5 +1,7 @@
 import type { HcConnection } from "@doriface/client";
-import type { Axis } from "@doriface/protocol/layout";
+import { DEVICES_MOD, type Axis } from "@doriface/protocol/layout";
+import { Button } from "@doriface/ui";
+import { DevicesHub } from "../devices/devices-hub.tsx";
 import { memo, useCallback, useRef, type ReactNode } from "react";
 import type { TerminalEnd } from "../terminal/terminal-end.ts";
 import type { Session } from "./model.ts";
@@ -14,6 +16,7 @@ export interface PaneActions {
   readonly split: (axis: Axis, tab: string, pane: string) => void;
   readonly zoom: (tab: string, pane: string) => void;
   readonly close: (address: string) => void;
+  readonly closePanel: (tab: string, pane: string) => void;
   readonly end: (address: string, end: TerminalEnd) => void;
   readonly ended: (address: string, pid: number | null) => void;
 }
@@ -68,16 +71,28 @@ function PaneSlot(props: PaneSlotProps) {
       />
     );
   }
-  const text = mod !== null ? `herdr-app's ${mod} panel opens in herdr-app.` : "Waiting for this terminal to start…";
+  if (mod === DEVICES_MOD) return <DevicesHub />;
+  // A panel this build cannot draw is kept in the document (another client wrote it); it says whose it is (#3091).
+  const text =
+    mod === null
+      ? "Waiting for this terminal to start…"
+      : mod.startsWith("doriterm.")
+        ? `This version of Doriterm can't show the ${mod.slice("doriterm.".length)} panel. Update Doriterm, or open it on another device.`
+        : `herdr-app's ${mod} panel opens in herdr-app.`;
   return (
     <section
       aria-label={mod === null ? "Starting terminal" : `${mod} panel`}
       data-focused={focused}
       tabIndex={-1}
       onFocus={onFocus}
-      className="flex min-h-0 min-w-0 flex-1 items-center justify-center rounded-lg border border-border bg-card p-4 text-center text-sm text-muted-foreground"
+      className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-border bg-card p-4 text-center text-sm text-muted-foreground"
     >
-      {text}
+      <p className="max-w-measure">{text}</p>
+      {mod === null ? null : (
+        <Button size="sm" onClick={() => actions.closePanel(tab, pane)}>
+          Close panel
+        </Button>
+      )}
     </section>
   );
 }

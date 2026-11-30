@@ -45,6 +45,8 @@ export const layout: Layout = {
   focusPane: noop,
   openTerminal: () => Promise.resolve(),
   placeTerminal: () => Promise.resolve(),
+  openPanel: () => Promise.resolve(),
+  closePanel: () => Promise.resolve(),
   split: noop,
   dropPane: noop,
   closeTab: noop,
