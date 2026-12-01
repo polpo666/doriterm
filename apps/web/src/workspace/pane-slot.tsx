@@ -12,6 +12,7 @@ import { viewerKindOfMod } from "../viewer/viewer-kind.ts";
 import { CHANGES_MOD } from "../changes/changes-kind.ts";
 import { DiffPane } from "../changes/diff-pane.tsx";
 import type { JsonObject } from "@doriface/protocol";
+import type { Panels } from "./use-panels.ts";
 import { memo, useCallback, useRef, type ReactNode } from "react";
 import type { TerminalEnd } from "../terminal/terminal-end.ts";
 import type { Session } from "./model.ts";
@@ -28,6 +29,8 @@ export interface PaneActions {
   readonly close: (address: string) => void;
   readonly closePanel: (tab: string, pane: string) => void;
   readonly setPanelProps: (tab: string, pane: string, props: JsonObject) => void;
+  /** Opens a panel (a viewer, say) beside the focused pane, as the Files tab does. */
+  readonly openPanel: Panels["openPanel"];
   /** Answers an agent's grant on a browser pane with where this app listens for it (#3207). */
   readonly answerGrant: (tab: string, pane: string, key: string, endpoint: BrowserEndpoint) => void;
   /** The person takes a browser pane back from the agent driving it. */
@@ -136,6 +139,9 @@ function PaneSlot(props: PaneSlotProps) {
         on={typeof on === "string" ? on : null}
         mode={panel?.["mode"] === "split" ? "split" : "inline"}
         onMode={(mode) => actions.setPanelProps(tab, pane, { mode })}
+        wrap={panel?.["wrap"] !== false}
+        onWrap={(wrap) => actions.setPanelProps(tab, pane, { wrap })}
+        openPanel={actions.openPanel}
       />
     );
   }
