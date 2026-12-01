@@ -87,7 +87,19 @@ async function serve(
   if (e2ee !== undefined && stateDir !== undefined)
     started(
       "revocation watch",
-      watchRevocations(stateDir, () => e2ee.sessions.closeRevoked(), options.log),
+      watchRevocations(
+        stateDir,
+        () => {
+          e2ee.sessions.closeRevoked();
+          // A failed write must not end the watch: the next change to the authorization file tries again.
+          try {
+            e2ee.restore.prune();
+          } catch (error) {
+            options.log(`restore: cannot prune holder state: ${String(error)}`);
+          }
+        },
+        options.log,
+      ),
     );
   const push = await hostPushOf(options, e2ee);
   if (push !== undefined) {
@@ -153,6 +165,13 @@ async function serve(
   if (uplink !== undefined) started("relay uplink", () => uplink.stop());
   await uplink?.start({
     onSession: (session) => {
+      if (session.restore) {
+        if (e2ee === undefined) session.close();
+        else
+          // anonymous() prunes before it serves, which can throw before its promise exists.
+          void Promise.try(() => e2ee.restore.anonymous(session)).catch(() => session.close());
+        return;
+      }
       gateway
         .serveE2ee(new RelaySessionWire(session), { kind: "relay", openSlot: session.pairSlot })
         .catch((error: unknown) => {
