@@ -21,6 +21,7 @@ import { usePhoneRoute } from "./use-phone-route.ts";
 import { AgentFocusNotice } from "./agent-focus-notice.tsx";
 import { DesktopShell } from "./desktop-shell.tsx";
 import { Palette } from "./palette.tsx";
+import { fileRootOf } from "./palette-files.ts";
 import { SessionContext, type SessionAsk } from "./session-context.ts";
 import { SessionDialogs } from "./session-dialogs.tsx";
 import { SpaceClose } from "./space-close-dialog.tsx";
@@ -694,6 +695,9 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
                     terminals={sessions}
                     spaces={spaces}
                     host={connection.hello.core.name}
+                    connection={connection}
+                    fileRoot={fileRootOf(spaces, layout.active?.spaceKey)}
+                    onOpenFile={openFile}
                     route={connectionStore.settings.mode === "relay" ? "relay" : "loopback"}
                     actions={availableActions(
                       narrow ? "phone" : "desktop",
