@@ -2,7 +2,7 @@ import type { TerminalRunParams } from "@doriface/protocol";
 import type { HcConnection } from "@doriface/client";
 import { useToastManager } from "@doriface/ui";
 import { inspectorOf, readUiDoc, withInspector } from "@doriface/protocol/panels";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { connectionStore } from "../connection/store.ts";
 import { useActionHandler } from "../keys/dispatcher.ts";
 import { ShortcutsHelp } from "../keys/shortcuts-dialog.tsx";
@@ -59,7 +59,12 @@ import { useMachineOrder } from "./use-machine-order.ts";
 import { useTerminals } from "./use-terminals.ts";
 import { LiveTerminalsContext } from "./use-shown.ts";
 import { rosterFor } from "../roster/roster.ts";
-import { useForgetEndedHistoryGaps } from "../terminal/history-gap-notice.ts";
+import { historyGaps } from "../terminal/history-gap-notice.ts";
+import { useForgetEndedNotes } from "../terminal/terminal-notes.ts";
+import { unsentInput } from "../terminal/unsent-notice.ts";
+
+/** The terminals' own notes, dropped with the terminal they were raised for (#2292). */
+const TERMINAL_NOTES = [historyGaps, unsentInput];
 import { useResumeEnds } from "./resume-ends.ts";
 import { useSteady } from "./steady.ts";
 import { useStableCallback } from "./use-stable-callback.ts";
@@ -89,7 +94,7 @@ const readKey = (machine: string | null): string => (machine === null ? "local" 
 
 function WorkspaceScreen({ connection }: WorkspaceProps) {
   const fed = useTerminals(connection);
-  useForgetEndedHistoryGaps(fed.loaded, fed.terminals);
+  useForgetEndedNotes(TERMINAL_NOTES, fed.loaded, fed.terminals);
   const {
     entries: listed,
     terminals,
@@ -129,19 +134,17 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
     },
     [saveMove, toasts],
   );
-  // A write the link dropped under is lost with the link, which the connection notice already names: the toast says what
-  // to do, as a failed New terminal does, never the closed link's raw cause (#698).
+  // A write the link dropped under is made again once it is back (use-layout.ts), so only a write refused on a live link
+  // says it failed.
   const failed = useCallback(
-    (message: string) =>
-      toasts.add({
-        type: "error",
-        title: "The layout was not saved",
-        description: connection.closed
-          ? `Reconnecting to ${connection.hello.core.name}; make the change again once it is back.`
-          : message,
-      }),
-    [connection, toasts],
+    (message: string) => toasts.add({ type: "error", title: "The layout was not saved", description: message }),
+    [toasts],
   );
+  // Only whether the session is up: a state change that leaves it so (a round trip measured) draws nothing here (#2607).
+  const linkUp = useSyncExternalStore(connectionStore.subscribe, () => {
+    const state = connectionStore.state;
+    return state.phase === "open" && state.resuming !== true && !connection.closed;
+  });
   const told = useCallback((message: string) => toasts.add({ type: "info", title: message }), [toasts]);
   const unsaved = useCallback(
     (message: string) =>
@@ -157,6 +160,7 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
     layouts,
     fed.loaded ? terminals : [],
     failed,
+    linkUp,
     told,
     unsaved,
     machineReads > 0,
