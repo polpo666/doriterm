@@ -7,6 +7,7 @@ import { actionChosen, useActionHandler, type ActionHandler } from "../keys/disp
 import { toggleShortcuts } from "../keys/shortcuts-store.ts";
 import type { Direction } from "../layout/neighbor.ts";
 import { DEVICES_MOD, type Axis } from "@doriface/protocol/layout";
+import { PANEL_MODS } from "@doriface/protocol/panels";
 import type { Layout, PaneTarget } from "./use-layout.ts";
 import { steppedAgents } from "./agent-order.ts";
 import { nextNeedingYou } from "./attention.ts";
@@ -293,6 +294,9 @@ export function desktopActions(
         return true;
       case "app.devices":
         void layout.openPanel(DEVICES_MOD, "Devices");
+        return true;
+      case "app.sessions":
+        void layout.openPanel(PANEL_MODS.sessions, "Sessions");
         return true;
       case "app.open_file":
         return onOpenFile();

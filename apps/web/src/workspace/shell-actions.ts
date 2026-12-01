@@ -46,6 +46,7 @@ const SHELL_ACTIONS: Readonly<Record<Shell, readonly string[]>> = {
     "app.zoom_out",
     "app.help",
     "app.devices",
+    "app.sessions",
     "app.settings",
   ],
   phone: [
