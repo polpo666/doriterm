@@ -35,7 +35,8 @@ export type UplinkState =
   | { readonly state: "answered" }
   /** The uplink closed and redials; `reason` is the close frame's text, empty when the socket died without one. */
   | { readonly state: "waiting"; readonly code: number; readonly reason: string; readonly retryInMs: number }
-  | { readonly state: "stopped"; readonly code: number };
+  /** The uplink stopped for good; `reason` is the final close frame's text, or the host's own for `stop()`. */
+  | { readonly state: "stopped"; readonly code: number; readonly reason: string };
 
 /**
  * A session the uplink refused with CLOSE 4429 because a contract cap was full: an OPEN while 8 sessions wait for the
@@ -72,8 +73,12 @@ export interface UplinkOptions {
   readonly proofs?: RelayProofs | undefined;
 }
 
-/** Reconnecting cannot fix these: the key is wrong, or another uplink for this host took over. */
-const FINAL_CODES: ReadonlySet<number> = new Set([CloseCode.RelayAuthFailed, CloseCode.UplinkReplaced]);
+/**
+ * Reconnecting cannot fix these: another uplink for this host took over. A 4403 is not one of them: the relay sends it
+ * for an answer that came too late as well as for a wrong key, and this host's key never changes while it runs, so a
+ * redial with backoff answers a fresh challenge instead of leaving the host off the relay until a restart (#2669).
+ */
+const FINAL_CODES: ReadonlySet<number> = new Set([CloseCode.UplinkReplaced]);
 const CONNECTING = 0;
 /** How long a pair-slot request waits for the relay's reply; a host's stop waits this long to release its slot. */
 export const PAIR_SLOT_REPLY_TIMEOUT_MS = 10_000;
@@ -88,7 +93,7 @@ export const UPLINK_SILENCE_MS = 75_000;
 /** The host's one connection to the relay, carrying every client session multiplexed by sessionId. */
 export class Uplink {
   readonly hostId: string;
-  /** Resolves with the close code once the uplink stops for good: `stop()`, 4403 or 4409. */
+  /** Resolves with the close code once the uplink stops for good: `stop()` or 4409. */
   readonly stopped: Promise<number>;
   readonly #options: UplinkOptions;
   readonly #url: string;
@@ -201,7 +206,7 @@ export class Uplink {
 
   /** Closes the uplink and every session on it, and stops reconnecting. */
   stop(): void {
-    this.#finish(CloseCode.Normal);
+    this.#finish(CloseCode.Normal, "host stopping");
   }
 
   #connect(): void {
@@ -320,8 +325,13 @@ export class Uplink {
     if (ws !== this.#socket) return;
     this.#socket = undefined;
     this.#pairSlots.failAll(`the uplink closed with ${code} before the relay answered`);
-    if (FINAL_CODES.has(code)) return this.#finish(code);
-    const stable = this.#answeredAt !== undefined && Date.now() - this.#answeredAt >= STABLE_MS;
+    if (FINAL_CODES.has(code)) return this.#finish(code, reason);
+    // A 4403 refused the answer, so the uplink never authenticated and was never stable, however long ago it answered:
+    // a key the relay keeps refusing climbs the backoff to 30 s instead of earning the quick redial (#2669).
+    const stable =
+      code !== CloseCode.RelayAuthFailed &&
+      this.#answeredAt !== undefined &&
+      Date.now() - this.#answeredAt >= STABLE_MS;
     if (stable) {
       this.#attempt = 0;
       this.#step = 0;
@@ -344,7 +354,7 @@ export class Uplink {
     rethrowAfter(sessions.map((session) => () => session.ended(sessionCode)));
   }
 
-  #finish(code: number): void {
+  #finish(code: number, reason: string): void {
     if (this.#done) return;
     this.#done = true;
     clearTimeout(this.#timer);
@@ -356,7 +366,7 @@ export class Uplink {
     this.#pairSlots.failAll("the uplink stopped");
     // A socket still connecting is closed too; otherwise it could authenticate after the stop.
     if (ws !== undefined && (ws.readyState === CONNECTING || isOpen(ws))) ws.close(CloseCode.Normal, "host stopping");
-    this.#options.onState?.({ state: "stopped", code });
+    this.#options.onState?.({ state: "stopped", code, reason });
     this.#stop.resolve(code);
     this.#endSessions(code);
   }
