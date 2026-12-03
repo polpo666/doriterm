@@ -1,5 +1,12 @@
 import { session, WebContentsView, type BrowserWindow, type WebContents } from "electron";
-import { browsableUrl, type BrowserBounds, type BrowserCommand, type BrowserState } from "../shared/browser.ts";
+import {
+  browsableUrl,
+  chordKey,
+  type BrowserBounds,
+  type BrowserCommand,
+  type BrowserState,
+  type KeyChord,
+} from "../shared/browser.ts";
 
 /** Every browser pane shares one in-memory session, apart from the app's own: no app cookie, storage or preload. */
 const PARTITION = "doriterm-browser";
@@ -42,19 +49,38 @@ export class BrowserViews {
   readonly #window: () => BrowserWindow | undefined;
   readonly #report: (state: BrowserState) => void;
   readonly #closed: (id: string) => void;
+  readonly #focused: (id: string) => void;
+  readonly #keyed: (id: string, chord: KeyChord) => void;
+  readonly #driven: (id: string) => boolean;
+  /** The keys the app binds to its own actions (`chordKey`): a page holding the keyboard hands them to the app. */
+  #keys: ReadonlySet<string> = new Set();
   /** Each pane's page zoom (#3272), kept here so a page that navigates, or a view made after it, still takes it. */
   readonly #zoom = new Map<string, number>();
   #locked = false;
 
-  /** `closed` runs as a view is destroyed, so whatever was granted on it (#3207) ends with it. */
+  /**
+   * `closed` runs as a view is destroyed, so whatever was granted on it (#3207) ends with it. `focused` runs as a view's
+   * page takes the focus: a click in it reaches no element of the app's page, so the pane is focused from here (#3331).
+   */
   constructor(
     window: () => BrowserWindow | undefined,
     report: (state: BrowserState) => void,
     closed: (id: string) => void = () => {},
+    focused: (id: string) => void = () => {},
+    keyed: (id: string, chord: KeyChord) => void = () => {},
+    driven: (id: string) => boolean = () => false,
   ) {
     this.#window = window;
     this.#report = report;
     this.#closed = closed;
+    this.#focused = focused;
+    this.#keyed = keyed;
+    this.#driven = driven;
+  }
+
+  /** The keys the app's page binds to its own actions, as it last sent them. */
+  setKeys(chords: readonly KeyChord[]): void {
+    this.#keys = new Set(chords.map(chordKey));
   }
 
   /** Pane `id`'s page, for the agent gateway; never the app's own page. */
@@ -72,6 +98,11 @@ export class BrowserViews {
       this.#locked = true;
       view = this.#create(id);
       void view.webContents.loadURL(url);
+    } else {
+      // A view can outlive the page that last listened to it: a show still in flight from the page a reload replaced
+      // makes it again after `closeAll`, and its page reports its title before the new page listens. Each show tells
+      // the asking page where the view's page is, so its pane is named by it.
+      this.#tell(id);
     }
     if (!window.contentView.children.includes(view)) window.contentView.addChildView(view);
     view.setBounds({
@@ -125,6 +156,19 @@ export class BrowserViews {
     for (const id of this.#views.keys()) this.close(id);
   }
 
+  /** Reports pane `id`'s page as it is now. */
+  #tell(id: string, contents = this.#views.get(id)?.webContents): void {
+    if (contents === undefined || contents.isDestroyed()) return;
+    this.#report({
+      id,
+      url: contents.getURL(),
+      title: contents.getTitle(),
+      canGoBack: contents.navigationHistory.canGoBack(),
+      canGoForward: contents.navigationHistory.canGoForward(),
+      loading: contents.isLoading(),
+    });
+  }
+
   #create(id: string): WebContentsView {
     const view = new WebContentsView({
       webPreferences: {
@@ -138,17 +182,7 @@ export class BrowserViews {
     });
     const contents = view.webContents;
     hardenPage(contents);
-    const report = (): void => {
-      if (contents.isDestroyed()) return;
-      this.#report({
-        id,
-        url: contents.getURL(),
-        title: contents.getTitle(),
-        canGoBack: contents.navigationHistory.canGoBack(),
-        canGoForward: contents.navigationHistory.canGoForward(),
-        loading: contents.isLoading(),
-      });
-    };
+    const report = (): void => this.#tell(id, contents);
     // Chromium keeps zoom per site: a page of another site would show at its own, so the pane's is put back.
     const zoom = (): void => contents.setZoomFactor(this.#zoom.get(id) ?? 1);
     contents.on("did-navigate", zoom);
@@ -158,6 +192,20 @@ export class BrowserViews {
     contents.on("page-title-updated", report);
     contents.on("did-start-loading", report);
     contents.on("did-stop-loading", report);
+    // A press in a page that already holds the system focus (the app moved the pane focus by a key) fires no `focus`.
+    contents.on("focus", () => this.#focused(id));
+    contents.on("input-event", (_event, input) => {
+      if (input.type === "mouseDown") this.#focused(id);
+    });
+    // A key the app binds (a pane key, the palette) goes to the app before the page sees it, as from any other pane.
+    // While an agent drives the page (#3207) nothing is handed over: a key the agent sends never drives the app.
+    contents.on("before-input-event", (event, input) => {
+      if (input.type !== "keyDown" || this.#driven(id)) return;
+      const chord = { code: input.code, control: input.control, alt: input.alt, shift: input.shift, meta: input.meta };
+      if (!this.#keys.has(chordKey(chord))) return;
+      event.preventDefault();
+      this.#keyed(id, chord);
+    });
     this.#views.set(id, view);
     return view;
   }
