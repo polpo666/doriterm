@@ -1,8 +1,8 @@
 import { markAt } from "@doriface/protocol";
 import type { ChangeStatus } from "@doriface/protocol/panels";
-import { Button, cn, Spinner } from "@doriface/ui";
-import { ChevronDown, ChevronRight, File, FileText, Image } from "lucide-react";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { Button, cn, DelayedSpinner, IconButton } from "@doriface/ui";
+import { ChevronDown, ChevronRight, File, FileText, FolderInput, Image } from "lucide-react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { opensWithSystem } from "../desktop/open-path.ts";
 import { type TreeRow, treeRows } from "./file-tree.ts";
 import type { FileTree } from "./use-file-tree.ts";
@@ -41,6 +41,10 @@ export interface FileTreeViewProps {
   readonly rootName: string;
   readonly selected: string | null;
   readonly onOpen: (path: string) => void;
+  /** Double-clicking a folder navigates into it as the new root (#3421); single click keeps expand/collapse. */
+  readonly onNavigateFolder?: (path: string) => void;
+  /** A newly navigated root focuses the selected child, or its first entry. */
+  readonly focusTree?: boolean;
   /** Cmd+Click (Ctrl+Click off a Mac) on a file: open it in its default app; absent where that cannot happen (#3411). */
   readonly onSystemOpen?: { readonly mac: boolean; readonly open: (path: string) => void } | undefined;
   /** Shows only the entries whose name holds it, and the folders above them. */
@@ -48,12 +52,35 @@ export interface FileTreeViewProps {
 }
 
 /** A folder as an ARIA tree: one Tab stop; arrows move, ArrowRight/Left open and close, Enter opens a file. */
-export function FileTreeView({ tree, rootName, selected, onOpen, onSystemOpen, filter = "" }: FileTreeViewProps) {
+export function FileTreeView({
+  tree,
+  rootName,
+  selected,
+  onOpen,
+  onNavigateFolder,
+  focusTree = false,
+  onSystemOpen,
+  filter = "",
+}: FileTreeViewProps) {
   const { rows, limited } = treeRows(tree.state, filter);
   const [focus, setFocus] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
+  const focusedRoot = useRef(false);
   const entries = rows.filter((row): row is Extract<TreeRow, { kind: "entry" }> => row.kind === "entry");
   const stop = entries.find((row) => row.path === focus) ?? entries.find((row) => row.path === selected) ?? entries[0];
+
+  useEffect(() => {
+    if (focusTree) list.current?.focus();
+  }, [focusTree]);
+
+  useEffect(() => {
+    if (!focusTree || focusedRoot.current) return;
+    const target = entries.find((row) => row.path === selected) ?? entries[0];
+    if (target === undefined) return;
+    focusedRoot.current = true;
+    setFocus(target.path);
+    list.current?.querySelector<HTMLElement>(`[data-path="${CSS.escape(target.path)}"]`)?.focus();
+  }, [focusTree, selected, entries]);
 
   const move = (path: string | undefined) => {
     if (path === undefined) return;
@@ -64,6 +91,13 @@ export function FileTreeView({ tree, rootName, selected, onOpen, onSystemOpen, f
   const onKey = (event: KeyboardEvent, row: Extract<TreeRow, { kind: "entry" }>) => {
     const at = entries.indexOf(row);
     const folder = row.entry.kind === "dir";
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key === "ArrowDown") {
+      if (folder && onNavigateFolder !== undefined) {
+        event.preventDefault();
+        onNavigateFolder(row.path);
+      }
+      return;
+    }
     const parent = row.path.includes("/") ? row.path.slice(0, row.path.lastIndexOf("/")) : undefined;
     const keys: Record<string, () => void> = {
       ArrowDown: () => move(entries[at + 1]?.path),
@@ -74,6 +108,7 @@ export function FileTreeView({ tree, rootName, selected, onOpen, onSystemOpen, f
         folder && !row.open ? tree.toggle(row.path) : folder ? move(entries[at + 1]?.path) : undefined,
       ArrowLeft: () => (folder && row.open ? tree.toggle(row.path) : move(parent)),
       Enter: () => (folder ? tree.toggle(row.path) : onOpen(row.path)),
+      " ": () => (folder ? tree.toggle(row.path) : onOpen(row.path)),
     };
     const run = keys[event.key];
     if (run === undefined || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -88,9 +123,14 @@ export function FileTreeView({ tree, rootName, selected, onOpen, onSystemOpen, f
     <div
       ref={list}
       role="tree"
+      tabIndex={-1}
       aria-label={`Files in ${rootName}`}
       data-slot="file-tree"
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2 [--tree-indent:1rem]"
+      className={cn(
+        "flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2 [--tree-indent:1rem]",
+        // Root navigation focuses across async remounts, where browsers can lose :focus-visible.
+        "focus:outline-2 focus:outline-solid focus:-outline-offset-2 focus:outline-ring",
+      )}
     >
       <div role="none" className={cn(ROW, "pointer-events-none")} style={indent(0)}>
         <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -114,7 +154,7 @@ export function FileTreeView({ tree, rootName, selected, onOpen, onSystemOpen, f
             >
               {row.read.phase === "reading" ? (
                 <span role="status" className="flex items-center gap-2">
-                  <Spinner /> Reading…
+                  <DelayedSpinner /> Reading…
                 </span>
               ) : row.read.phase === "failed" ? (
                 <>
@@ -131,9 +171,8 @@ export function FileTreeView({ tree, rootName, selected, onOpen, onSystemOpen, f
         const letter = folder ? undefined : mark(row.path);
         const Icon = folder ? (row.open ? ChevronDown : ChevronRight) : iconOf(row.entry.name);
         return (
-          <button
+          <div
             key={row.path}
-            type="button"
             role="treeitem"
             data-path={row.path}
             aria-level={row.depth + 2}
@@ -141,16 +180,19 @@ export function FileTreeView({ tree, rootName, selected, onOpen, onSystemOpen, f
             aria-expanded={folder ? row.open : undefined}
             aria-label={letter === undefined ? row.entry.name : `${row.entry.name}, ${MARK_WORDS[letter]}`}
             tabIndex={row === stop ? 0 : -1}
-            className={ROW}
+            className={cn(ROW, "relative", folder && onNavigateFolder !== undefined && "pr-9 coarse:pr-12")}
             style={indent(row.depth + 1)}
             onFocus={() => setFocus(row.path)}
-            onKeyDown={(event) => onKey(event, row)}
+            onKeyDown={(event) => {
+              if (event.target === event.currentTarget) onKey(event, row);
+            }}
             onClick={(event) => {
               if (folder) return tree.toggle(row.path);
               if (onSystemOpen !== undefined && opensWithSystem(event, onSystemOpen.mac))
                 return onSystemOpen.open(row.path);
               return onOpen(row.path);
             }}
+            onDoubleClick={folder && onNavigateFolder !== undefined ? () => onNavigateFolder(row.path) : undefined}
           >
             <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate">{row.entry.name}</span>
@@ -159,7 +201,20 @@ export function FileTreeView({ tree, rootName, selected, onOpen, onSystemOpen, f
                 {letter}
               </span>
             )}
-          </button>
+            {folder && onNavigateFolder !== undefined ? (
+              <IconButton
+                label={`Browse ${row.entry.name} folder`}
+                keys={["Alt", "↓"]}
+                icon={<FolderInput aria-hidden className="size-3.5" />}
+                tabIndex={-1}
+                className="absolute top-0 right-0 size-7 text-muted-foreground coarse:size-11"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onNavigateFolder(row.path);
+                }}
+              />
+            ) : null}
+          </div>
         );
       })}
       {limited ? (
