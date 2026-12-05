@@ -1,3 +1,6 @@
+// First, so the launch trace (off unless DORITERM_LAUNCH_TRACE is set) starts before any other module runs.
+// oxlint-disable-next-line import/no-unassigned-import -- the module's top level is the point: it must run first
+import "./launch-trace.ts";
 import {
   app,
   BrowserWindow,
