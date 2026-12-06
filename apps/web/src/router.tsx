@@ -28,6 +28,7 @@ import { capturePairingLink } from "./pair/link-capture.ts";
 import { SettingsDialog, SettingsInDialog, SettingsSheet, useSettingsSheet } from "./settings/settings-dialog.tsx";
 import { useSettingsKeys } from "./settings/use-close-settings.ts";
 import { WorkspaceRoute } from "./routes/workspace-route.tsx";
+import { motionsOf } from "./workspace/motion-target.ts";
 import { COVERED_SHADE, PARALLAX, type PeekBack, PeekContext } from "./workspace/push-stack.tsx";
 
 // Off the initial graph (budget B10): the gate pulls in the telemetry runtime, SDK, and schema.
@@ -176,7 +177,7 @@ function useSheetPeek(
       },
       hide: () => {
         const screen = workspaceScreen(workspace);
-        if (screen !== null) for (const motion of screen.getAnimations()) motion.cancel();
+        if (screen !== null) motionsOf(screen).stop();
         setPeeking(false);
       },
     }),
