@@ -93,6 +93,26 @@ export interface HoldSignal {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
+const sharedHoldSignals = new Set<HoldSignal>();
+const sharedSignalListeners = new Set<(signal: HoldSignal, added: boolean) => void>();
+
+/**
+ * Registers a shell-level hold signal (such as sidebar slide/resize) that every mounted and future `useGridHold`
+ * subscribes to automatically alongside its caller-supplied `signals`, without modifying `TerminalView` (#3586).
+ */
+export function registerGridHoldSignal(signal: HoldSignal): () => void {
+  if (sharedHoldSignals.has(signal)) return () => {};
+  sharedHoldSignals.add(signal);
+  for (const listener of sharedSignalListeners) listener(signal, true);
+  return () => {
+    if (!sharedHoldSignals.delete(signal)) return;
+    for (const listener of sharedSignalListeners) listener(signal, false);
+  };
+}
+
+/** Snapshot of currently registered shared hold signals (for tests). */
+export const registeredGridHoldSignals = (): ReadonlySet<HoldSignal> => sharedHoldSignals;
+
 /**
  * Holds this terminal's grid and its host size while any of `signals` moves its box, and settles them once when every
  * move is over: one hold per terminal, however many kinds of move drive it. Starting a hold reads the box the element's
@@ -125,6 +145,8 @@ export function useGridHold(
         const { style } = element;
         const from = PINNED.map((property) => style[property]);
         const overflow = clip.style.overflow;
+        const backgroundColor = clip.style.backgroundColor;
+        const painted = getComputedStyle(element).backgroundColor;
         Object.assign(style, {
           minWidth: `${width}px`,
           maxWidth: `${width}px`,
@@ -132,9 +154,13 @@ export function useGridHold(
           maxHeight: `${height}px`,
         });
         clip.style.overflow = "hidden";
+        if (painted !== "" && painted !== "rgba(0, 0, 0, 0)" && painted !== "transparent") {
+          clip.style.backgroundColor = painted;
+        }
         restore = () => {
           for (const [index, property] of PINNED.entries()) style[property] = from[index] ?? "";
           clip.style.overflow = overflow;
+          clip.style.backgroundColor = backgroundColor;
         };
       },
       unpin: () => {
@@ -145,12 +171,33 @@ export function useGridHold(
       release: () => host.release(stream.current, "move"),
       frame: (run) => void requestAnimationFrame(run),
     });
-    const stops = signals.map((signal) => {
+    const stops = new Map<HoldSignal, () => void>();
+    const attach = (signal: HoldSignal): void => {
+      if (stops.has(signal)) return;
       if (signal.active()) hold.start(signal);
-      return signal.subscribe(() => (signal.active() ? hold.start(signal) : hold.end(signal)));
-    });
+      stops.set(
+        signal,
+        signal.subscribe(() => (signal.active() ? hold.start(signal) : hold.end(signal))),
+      );
+    };
+    const detach = (signal: HoldSignal): void => {
+      const stop = stops.get(signal);
+      if (stop === undefined) return;
+      stops.delete(signal);
+      stop();
+      hold.end(signal);
+    };
+    for (const signal of signals) attach(signal);
+    for (const signal of sharedHoldSignals) attach(signal);
+    const onRegistry = (signal: HoldSignal, added: boolean): void => {
+      if (added) attach(signal);
+      else if (!signals.includes(signal)) detach(signal);
+    };
+    sharedSignalListeners.add(onRegistry);
     return () => {
-      for (const stop of stops) stop();
+      sharedSignalListeners.delete(onRegistry);
+      for (const stop of stops.values()) stop();
+      stops.clear();
       observer.disconnect();
       hold.dispose();
     };
