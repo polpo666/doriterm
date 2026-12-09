@@ -5,6 +5,7 @@ import {
   type ClientHello,
   CloseCode,
   type HostIdentity,
+  type HostSuite,
   PAIRING_CODE_ATTEMPTS,
   rawStaticKey,
   type SecureLink,
@@ -23,6 +24,7 @@ import { type ClaimRefusal, JOIN_ON_DEVICE_OFFER, type PairingClaim, type Pairin
 import { type Admission, type AgentApprovals, admitPairing, approveAgent } from "./admit.ts";
 import { authorizationOf, handshakeRefusalLine, sessionPeer } from "./authorize.ts";
 import { rememberClass, sessionClassOf } from "./session-class.ts";
+import { rememberSuite, suiteRefusal, type SuitePolicy } from "./suite-policy.ts";
 import type { SpeculativeHello } from "./speculative-hello.ts";
 
 /**
@@ -59,6 +61,11 @@ export interface E2eeDeps {
   readonly speculative?: Pick<SpeculativeHello, "answer"> | undefined;
   /** Where an agent offer's pairing waits for an owner's approval (#2939); absent, such a pairing is refused. */
   readonly approvals?: AgentApprovals | undefined;
+  /**
+   * The hybrid key exchange (contract v1.14): the host's suite (undefined while its key file is refused) and who may
+   * still use X25519; absent, X25519 only.
+   */
+  readonly suite?: (SuitePolicy & { readonly hostSuite: () => HostSuite | undefined }) | undefined;
 }
 
 /** Settles when the session closes, whoever closes it. */
@@ -211,7 +218,7 @@ export async function acceptE2ee(
       hostId: deps.identity.hostId,
       staticKey: rawStaticKey(deps.identity.noise),
       authorize: (hello) => {
-        const verdict = authorize(hello);
+        const verdict = suiteRefusal(hello, deps.suite) ?? authorize(hello);
         if (
           !verdict.accept &&
           (verdict.closeCode === CloseCode.UnknownDevice || verdict.closeCode === CloseCode.MeshCodeRefused)
@@ -223,6 +230,7 @@ export async function acceptE2ee(
       lanUrls: deps.lanUrls,
       rekeyInterval: deps.rekeyInterval,
       recordBatching: true,
+      suite: deps.suite?.hostSuite(),
       answerEarly: (early, session) => {
         if (isHelloLine(early)) deps.speculative?.answer(early, session);
       },
@@ -266,6 +274,7 @@ export async function acceptE2ee(
     }
     deps.log(`paired device "${deviceName}"`);
   }
+  rememberSuite(secure, deps.suite);
   rememberClass(secure, sessionClass);
   return secure;
 }
