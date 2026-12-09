@@ -47,6 +47,14 @@ const FEATURES: Readonly<Record<TelemetryFeature, true>> = {
   skill_install: true,
   mcp_connect: true,
   push_enable: true,
+  terminal_find: true,
+  files_browse: true,
+  changes_view: true,
+  tab_rename: true,
+  custom_key_saved: true,
+  link_open: true,
+  worktree_create: true,
+  agent_grant: true,
 };
 const ALL = Object.keys(FEATURES).filter((key): key is TelemetryFeature => key in FEATURES);
 
@@ -94,8 +102,8 @@ describe("sendFeatureUsed", () => {
     const daily = new DailyOnce(memoryStorage(), () => 0);
     await Promise.all(ALL.map((feature) => sendFeatureUsed(daily, send, feature)));
     await sendFeatureUsed(daily, send, "keys_bar");
-    expect(sent).toHaveLength(12);
-    expect(new Set(sent.map(({ attrs }) => attrs["omo.feature"])).size).toBe(12);
+    expect(sent).toHaveLength(ALL.length);
+    expect(new Set(sent.map(({ attrs }) => attrs["omo.feature"])).size).toBe(ALL.length);
     expect(sent.map(valid).every((result) => result.ok)).toBe(true);
   });
 });
