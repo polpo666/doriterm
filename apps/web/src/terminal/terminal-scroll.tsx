@@ -328,10 +328,10 @@ export function TerminalScrollbar({ wt, scroll }: OverlayProps) {
       aria-hidden
       data-terminal-scrollbar
       data-dragging={dragging ? "" : undefined}
-      // Its own small layer: the bar paints over the terminal's composited scroller, so it is composited for the overlap
-      // anyway, and as an overlap layer it became the layer that what the pane paints after it is squashed into, as large
-      // as the pane. As its own layer nothing is squashed into it, and the page holds as many layers as before.
-      className="group absolute right-0 touch-none select-none will-change-transform"
+      // No layer of its own (will-change): #3645 gave it one so that what the pane paints after the bar is not squashed
+      // into the bar's overlap layer, but one forced layer per pane cut the 50-pane render bench's drawn bytes per second
+      // by a fifth and held v0.1.48 at its release gate (#3676). Keeping that layer small without a forced one is #3682.
+      className="group absolute right-0 touch-none select-none"
       style={{ top: view.padTop, width: lane, height: track }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
