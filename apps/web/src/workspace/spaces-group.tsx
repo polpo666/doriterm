@@ -102,7 +102,7 @@ function SpacesLists({
   const settings = useConnectionSettings();
   const ownComputer = desktopBridge() !== null && settings.mode === "loopback";
   // The layout documents' spaces (#404): picking one shows it on the tab it showed last.
-  const { spaces, selected, select, move } = useSpaceSelection();
+  const { spaces, selected, select, move, repoPlaces } = useSpaceSelection();
   const colors = useSpaceColors(useMemo(() => spaces.map((space) => space.id), [spaces]));
   const colored = spaces.map((space): Space => {
     const color = colors[space.id];
@@ -156,6 +156,9 @@ function SpacesLists({
   const listOf = (own: readonly Space[], grouped: boolean) => (
     <SpaceList
       spaces={own}
+      {...(repoPlaces === undefined ? {} : { repoPlaces })}
+      rail={rail}
+      filtering={filtering}
       // A filtered list hides rows, so a move by position would land among rows the person cannot see.
       move={rail || filtering ? undefined : move}
       onDoubleClick={editName}
