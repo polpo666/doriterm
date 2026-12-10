@@ -52,6 +52,8 @@ import { TodoProgressContext, useTodoProgress } from "./todo-progress.ts";
 import { layoutSpaces, liveTabs, phoneTabTitle, spaceOfAddress, tabName } from "./model.ts";
 import { nextAfterClosing } from "./phone-space-rows.ts";
 import { SpaceSelectionContext } from "./space-selection.ts";
+import { useRepoPlaces } from "./use-repo-places.ts";
+import { groupSpaces } from "./repo-groups.ts";
 import { CountsReadContext } from "../devices/use-machine-counts.ts";
 import { useSpaceMove } from "./space-order.ts";
 import { useAdoptLoose } from "./use-adopt-loose.ts";
@@ -348,6 +350,7 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
   // What this screen reads for attention: a finish it has looked at reads idle here, and only here (#611).
   const sessions = useAttention(terminals, layout, narrow ? phoneOpen : null);
   const spaces = useSteady(useMemo(() => layoutSpaces(layouts, sessions, gitOf), [layouts, sessions, gitOf]));
+  const repoPlaces = useRepoPlaces(connection, spaces);
   const onPalette = (): void => setPalette("all");
   const onSession: SessionVerb = (verb) => {
     const space = inView === null ? undefined : spaceOfAddress(spaces, inView);
@@ -436,7 +439,10 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
   );
   const selectSpace = useStableCallback(layout.selectSpace);
   // The space keys count the spaces as the sidebar lists them, so "space 2" is the second row a person sees.
-  const spaceKeys = useMemo(() => spacesInOrder(entries, spaces).map((space) => space.id), [entries, spaces]);
+  const spaceKeys = useMemo(
+    () => groupSpaces(spacesInOrder(entries, spaces), repoPlaces).map((row) => row.space.id),
+    [entries, spaces, repoPlaces],
+  );
   const selectedSpace = layout.active?.spaceKey ?? null;
   const moveSpace = useSpaceMove(layouts, failed);
   // A phone's space row opens that space's screen (#1387); the desktop's selection is not the phone's, so none is marked.
@@ -449,9 +455,9 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
   const spaceSelection = useMemo(
     () =>
       narrow
-        ? { spaces: counted, selected: null, select: showSpace, move: moveSpace }
-        : { spaces: counted, selected: selectedSpace, select: selectSpace, move: moveSpace },
-    [narrow, counted, selectedSpace, selectSpace, showSpace, moveSpace],
+        ? { spaces: counted, selected: null, select: showSpace, move: moveSpace, repoPlaces }
+        : { spaces: counted, selected: selectedSpace, select: selectSpace, move: moveSpace, repoPlaces },
+    [narrow, counted, selectedSpace, selectSpace, showSpace, moveSpace, repoPlaces],
   );
   // A space is known once the terminals and every layout document are read; until then its screen says it is loading.
   const spacesRead = fed.loaded && layout.restored;
