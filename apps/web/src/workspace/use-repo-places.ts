@@ -1,4 +1,5 @@
 import type { HcConnection } from "@doriface/client";
+import { parseWorktrees } from "@doriface/protocol";
 import { useEffect, useMemo, useState } from "react";
 import { pollWhileVisible } from "../connection/poll-while-visible.ts";
 import type { ListedSpace } from "./model.ts";
@@ -13,12 +14,15 @@ interface Query {
 interface PlaceRead {
   readonly top: string;
   readonly common: string;
+  readonly main: string | null;
 }
 
-const GIT_SCRIPT = `cd -- "$1" 2>/dev/null || exit 3
+const GIT_SCRIPT = `f=$1; case "$f" in "~/"*) f="$HOME/\${f#"~/"}";; esac
+cd -- "$f" 2>/dev/null || exit 3
 top=$(LC_ALL=C git --no-optional-locks rev-parse --path-format=absolute --show-toplevel) || exit 5
 common=$(LC_ALL=C git --no-optional-locks rev-parse --path-format=absolute --git-common-dir) || exit 5
-printf '%s\\0%s\\0' "$top" "$common"`;
+printf '%s\\0%s\\0' "$top" "$common"
+git --no-optional-locks worktree list --porcelain -z`;
 
 const decode = (base64: string): string =>
   new TextDecoder().decode(Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)));
@@ -34,8 +38,9 @@ async function readPlace(connection: HcConnection, query: Query): Promise<PlaceR
     if (result.code === 5 && decode(result.stderr).includes("not a git repository")) return null;
     if (result.code !== 0) return undefined;
     const text = decode(result.stdout);
-    const [top, common] = text.split("\0");
-    return top && common ? { top, common } : undefined;
+    const [top, common, ...records] = text.split("\0");
+    const main = parseWorktrees(`\0${records.join("\0")}`).trees.find((tree) => tree.main)?.folder ?? null;
+    return top && common ? { top, common, main } : undefined;
   } catch {
     return undefined;
   }
@@ -97,6 +102,7 @@ export function useRepoPlaces(
         places.set(query.id, {
           repo: JSON.stringify([query.on, answer.common]),
           linked: answer.common !== `${answer.top}/.git`,
+          main: answer.main,
         });
     }
     return places;

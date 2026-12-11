@@ -1,8 +1,9 @@
 import { IconButton, Menu, MenuItem, type Space } from "@doriface/ui";
-import { ArrowDown, ArrowUp, Ellipsis, Pencil, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Ellipsis, GitBranchPlus, Pencil, Trash2, X } from "lucide-react";
 import { useSpaceClosing } from "./space-close-context.ts";
 import { useSpaceRenaming } from "./space-rename-context.ts";
 import type { SpaceReorder } from "./space-list.tsx";
+import { useSpaceWorktrees } from "./space-worktrees.tsx";
 
 /**
  * A space row's "..." menu: Rename space asks for the new name; Close space asks before it ends the space's tabs. Move
@@ -35,11 +36,22 @@ export function SpaceMenuItems({
 }) {
   const renaming = useSpaceRenaming();
   const closing = useSpaceClosing();
+  const worktrees = useSpaceWorktrees();
   return (
     <>
       <MenuItem icon={<Pencil />} disabled={renaming.refusal(space.id) !== null} onClick={() => renaming.ask(space.id)}>
         Rename space…
       </MenuItem>
+      {worktrees.place(space.id) === undefined ? null : (
+        <MenuItem icon={<GitBranchPlus />} onClick={() => worktrees.ask("new", space.id)}>
+          New worktree…
+        </MenuItem>
+      )}
+      {worktrees.place(space.id)?.linked !== true ? null : (
+        <MenuItem icon={<Trash2 />} destructive onClick={() => worktrees.ask("remove", space.id)}>
+          Remove worktree…
+        </MenuItem>
+      )}
       {reorder === undefined ? null : (
         <>
           <MenuItem

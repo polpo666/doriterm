@@ -8,6 +8,7 @@ import { closeCounts, closeRefusal, closeSpace, type SpaceCloseDrops } from "./s
 import { SpaceCloseContext, type SpaceClosing } from "./space-close-context.ts";
 import { sessionCalls } from "./session-actions.ts";
 import type { MachineLayout } from "./use-layout-docs.ts";
+import { SpaceWorktrees } from "./space-worktrees.tsx";
 
 export interface SpaceCloseProps {
   readonly connection: HcConnection;
@@ -82,7 +83,9 @@ export function SpaceClose({
   };
   return (
     <SpaceCloseContext value={closing}>
-      {children}
+      <SpaceWorktrees connection={connection} terminals={terminals} layouts={layouts} spaces={spaces} drops={drops}>
+        {children}
+      </SpaceWorktrees>
       {ask === null ? null : (
         <Dialog
           open
