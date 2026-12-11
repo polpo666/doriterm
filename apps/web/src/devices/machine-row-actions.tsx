@@ -1,6 +1,6 @@
 import { IconButton, Menu, MenuItem } from "@doriface/ui";
 import { Ellipsis, Unplug } from "lucide-react";
-import type { MeshRevoke } from "../desktop/mesh-revoke.ts";
+import type { MeshRevoke } from "../mesh/mesh-revoke.ts";
 import type { MachineRow } from "./devices-model.ts";
 import { MachineActionButton } from "./machine-action.tsx";
 

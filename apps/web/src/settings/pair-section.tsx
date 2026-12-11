@@ -1,6 +1,5 @@
 import { SettingRow } from "@doriface/ui";
 import { Command } from "../mesh/mesh-rows.tsx";
-import { PairDeviceOffer } from "./pair-device-offer.tsx";
 
 /**
  * How another computer or a phone joins this one. Both directions are commands on the host, so this group on Machines
@@ -11,7 +10,6 @@ import { PairDeviceOffer } from "./pair-device-offer.tsx";
 export function PairSection() {
   return (
     <div className="flex flex-col">
-      <PairDeviceOffer />
       <SettingRow
         title="Open an invite on your host"
         description={

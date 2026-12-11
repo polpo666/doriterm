@@ -3,14 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { listBrowserMcpTerminals, openBrowserMcp } from "../connection/browser-mcp.ts";
 import { connectionStore } from "../connection/store.ts";
 
-/**
- * A browser that reaches a host as its own device lists that host's terminals over MCP here. The desktop app has its own
- * MCP section (`desktopMcp`), and a browser that is a mesh member has no paired host of its own to ask.
- */
-export function browserMcpOffered(place: { readonly joinedBrowser: boolean; readonly desktop: boolean }): boolean {
-  return !place.joinedBrowser && !place.desktop;
-}
-
 export function BrowserMcpSection() {
   const active = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);

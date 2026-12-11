@@ -3,11 +3,10 @@ import { markAt } from "@doriface/protocol";
 import type { FilesState } from "@doriface/protocol/panels";
 import { useEffect, useRef, useState } from "react";
 import { fileName, VIEWER_MODS, viewerKind } from "../viewer/viewer-kind.ts";
-import { useSystemOpen } from "../viewer/use-system-open.ts";
 import type { Panels } from "../workspace/use-panels.ts";
 import { FileTreeView } from "./file-tree-view.tsx";
 import { FilesFilterField, useFilesFilter } from "./files-filter.tsx";
-import { expandHome, underFolder } from "./files-path.ts";
+import { underFolder } from "./files-path.ts";
 import { placeKey, viewerOpenProps } from "./files-state.ts";
 import { readHome } from "./read-folder.ts";
 import { useFileTree } from "./use-file-tree.ts";
@@ -75,7 +74,6 @@ export function FilesTreeBody({
   const on = state.on === undefined || state.on === "" ? null : state.on;
   const folder = state.folder;
   const tree = useFileTree(connection, folder, on, state.expanded ?? [], homes);
-  const system = useSystemOpen(connection, on);
   const live = connection.hello.methods.includes("file.watch");
   const { refresh } = tree;
   useEffect(() => {
@@ -111,11 +109,6 @@ export function FilesTreeBody({
         focusTree={focusTree}
         onOpen={open}
         onNavigateFolder={onNavigateFolder}
-        onSystemOpen={
-          system === null
-            ? undefined
-            : { mac: system.mac, open: (path) => system.open(expandHome(underFolder(folder, path), homes), "open") }
-        }
         filter={filter.typed}
       />
       {live ? null : (

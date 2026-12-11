@@ -8,7 +8,7 @@ Maintainers: the advisory form only accepts a report once **Private vulnerabilit
 
 A report that is fastest to act on carries:
 
-- what you are running — the desktop app, the hosted web app, the host (`doriface-host`), the relay or a mesh line — and its version;
+- what you are running — the hosted web app, the host (`doriface-host`), the relay or a mesh line — and its version;
 - what an attacker gains, and what they need to start from: a link, a paired device, a position on the network, a local account;
 - the steps in order, with the messages you saw, your own keys, fingerprints and addresses redacted;
 - anything you already know about the cause.
@@ -43,4 +43,4 @@ Security fixes ship in the next release and are named in its release notes. A bu
 
 ## Scope
 
-The code in this repository: `apps/web`, `apps/desktop`, `apps/host`, `apps/push-bridge`, `packages/*` and `tests/relay`. The relay's own deployment lives in a private repository; a report about the hosted relay is still welcome here, and we route it.
+The code in this repository: `apps/web`, `apps/host`, `apps/push-bridge`, `packages/*` and `tests/relay`. The relay's own deployment lives in a private repository; a report about the hosted relay is still welcome here, and we route it.

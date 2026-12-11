@@ -1,32 +1,22 @@
 import { expect, test } from "bun:test";
 import { classify, compareVersions, DL_KEYS, dlFile, isReleaseFile, isVersionFree } from "./names.ts";
 
-// The files the v0.1.16 release carries (gh release view v0.1.16), so a rename in release.yml or electron-builder.json
+// The files the v0.1.16 release carries (gh release view v0.1.16), so a rename in release.yml
 // that the /dl links would miss fails here.
-const RELEASE_0_1_16 = [
+const DOWNLOADS = [
   "doriface-host-linux-arm64",
   "doriface-host-linux-x64",
   "doriface-host-mac-arm64",
   "doriface-host-mac-x64",
-  "Doriterm-0.1.16-arm64-mac.zip",
-  "Doriterm-0.1.16-arm64-setup.exe",
-  "Doriterm-0.1.16-arm64.AppImage",
-  "Doriterm-0.1.16-arm64.dmg",
-  "Doriterm-0.1.16-x64-mac.zip",
-  "Doriterm-0.1.16-x64-setup.exe",
-  "Doriterm-0.1.16-x64.dmg",
-  "Doriterm-0.1.16-x86_64.AppImage",
   "doriterm-web-0.1.16.zip",
-  "Doriterm_0.1.16_amd64.deb",
-  "Doriterm_0.1.16_arm64.deb",
   "install.sh",
   "SHA256SUMS.txt",
 ];
 
 test("every /dl key names a file the release carries, and each such file has a key", () => {
   const named = DL_KEYS.map((key) => dlFile(key, "0.1.16"));
-  expect(named.toSorted()).toEqual(RELEASE_0_1_16.toSorted());
-  expect(dlFile("mac-arm64.dmg", "0.1.17")).toBe("Doriterm-0.1.17-arm64.dmg");
+  expect(named.toSorted()).toEqual(DOWNLOADS.toSorted());
+  expect(dlFile("mac-arm64.dmg", "0.1.17")).toBeNull();
   expect(dlFile("toString", "0.1.17")).toBeNull();
   expect(DL_KEYS.filter(isVersionFree).toSorted()).toEqual([
     "SHA256SUMS.txt",

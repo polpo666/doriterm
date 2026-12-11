@@ -1,8 +1,6 @@
 import { INDICATOR_MIN_MS, type ShowTiming, Spinner, StatusBarItem, useShownAfter } from "@doriface/ui";
-import { Cable, Globe, WifiOff } from "lucide-react";
+import { Globe, WifiOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { DirectReason } from "../connection/direct-attempt.ts";
-import { directPathAvailable } from "../connection/direct-switch.ts";
 import { hostFailure } from "../connection/host-failure.ts";
 import { type ConnectionSettings, staysOnThisComputer } from "../connection/settings.ts";
 import { connectionStore, useConnection } from "../connection/store.ts";
@@ -123,8 +121,7 @@ function useCurrentNotice(): ConnectionNotice | null {
       offline: false,
     };
   }
-  if (state.phase === "open" || state.phase === "unconfigured" || state.phase === "host-failed" || state.stale === null)
-    return null;
+  if (state.phase === "open" || state.phase === "unconfigured" || state.stale === null) return null;
   const label = reconnectingLabel(reconnectingTo(connectionStore.settings), seconds);
   if (failed === null) return { label, detail: label, offline: false };
   const why = failed.settling === true ? failed.error.message : hostFailure(failed.error);
@@ -210,41 +207,12 @@ export function ConnectedStatus() {
   );
 }
 
-const DIRECT_REASONS: Record<DirectReason, string> = {
-  blocked: "this page can't open ws:// to another machine; use wss://",
-  "unusable-address": "the saved address can't be used",
-  "no-answer": "no answer within 300 ms",
-  "could-not-connect": "could not connect",
-  "authentication-failed": "the host key did not match",
-};
-
-/**
- * The transport the open session runs on. The relay carries every session (#2070), so the label says Relay; the Direct
- * label and its reasons (#446) are the desktop shell's with the direct path switched on, whose paired host then races
- * direct and whose forwarder is the only thing that may dial one (#1381 §8). A phone shows it in its own bar, whose
- * screen has no tooltip.
- */
 export function ConnectionPathItem() {
   const state = useConnection();
   if (state.phase !== "open" || connectionStore.settings.mode !== "relay") return null;
-  if (!directPathAvailable()) {
-    return (
-      <span data-connection-path="relay" className="flex shrink-0" title="Relay: every session goes through the relay.">
-        <StatusBarItem icon={<Globe aria-hidden />}>Relay</StatusBarItem>
-      </span>
-    );
-  }
-  if (connectionStore.settings.directUrl.trim() === "") return null;
-  const direct = state.path === "direct";
-  const reason = state.directReason;
-  const detail = direct
-    ? "Direct: this device reached your host on your network."
-    : `Relay: ${reason === undefined ? "the relay carried this session." : DIRECT_REASONS[reason]}.`;
   return (
-    <span data-connection-path={state.path} className="flex shrink-0" title={detail}>
-      <StatusBarItem icon={direct ? <Cable aria-hidden /> : <Globe aria-hidden />}>
-        {direct ? "Direct" : "Relay"}
-      </StatusBarItem>
+    <span data-connection-path="relay" className="flex shrink-0" title="Relay: every session goes through the relay.">
+      <StatusBarItem icon={<Globe aria-hidden />}>Relay</StatusBarItem>
     </span>
   );
 }

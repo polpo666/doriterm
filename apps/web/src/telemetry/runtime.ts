@@ -1,21 +1,15 @@
+import type { ClientForgetResult } from "@doriface/telemetry";
 import { useSyncExternalStore } from "react";
 import { bootState } from "../connection/boot-state.ts";
 import type { PageSight } from "../connection/poll-while-visible.ts";
 import { type ConnectionSettings, isConfigured } from "../connection/settings.ts";
-import { desktopBridge } from "../desktop/bridge.ts";
-import { desktopTelemetryBackend } from "../desktop/telemetry-bridge.ts";
 import { runsInstalled } from "../device/install.ts";
 import { isNativeShell } from "../native/shell.ts";
 import { browserStorage, guardedLocalStorage, keepsWrites } from "../storage/guarded.ts";
 import { storageMarkStore } from "../storage/storage-mark.ts";
-import { type BrowserTelemetryBackend, browserTelemetryBackend, followOtherTabs } from "./browser-backend.ts";
+import { browserTelemetryBackend, followOtherTabs } from "./browser-backend.ts";
 import { observeConnectionTelemetry, type TrackEvent } from "./connection-observer.ts";
-import {
-  type TelemetryBackend,
-  TelemetryConsentStore,
-  type TelemetryConsentSnapshot,
-  type TelemetryForgetAnswer,
-} from "./consent.ts";
+import { TelemetryConsentStore, type TelemetryConsentSnapshot } from "./consent.ts";
 import { DailyOnce } from "./daily-once.ts";
 import { browserTelemetryEnv, detectAppVersion, detectChannel, detectOsType } from "./environment.ts";
 import { clampCount, clampLatencyMs, meshOutcomeFromCloseCode, pairErrorFromCloseCode } from "./event-mapping.ts";
@@ -36,26 +30,17 @@ import { followUsage, type UsageConnections } from "./usage-follow.ts";
 
 export { browserTelemetryEnv };
 
-/** The desktop app's bridge, else the page's own SDK client (also returned as `page`, which reads the shared choice). */
-function chooseBackend(): { readonly backend: TelemetryBackend; readonly page?: BrowserTelemetryBackend } {
-  const desktop = desktopTelemetryBackend();
-  if (desktop !== null) return { backend: desktop };
-  const page = browserTelemetryBackend({
-    storage: guardedLocalStorage(),
-    env: browserTelemetryEnv(),
-    // A browser that cannot keep the choice or an install id could only ask again on every start and never send:
-    // telemetry is off there, with no first-run dialog.
-    featureEnabled: isTelemetryFeatureEnabled() && keepsWrites(browserStorage("localStorage")),
-    surface: isNativeShell() ? "mobile" : "web",
-    serviceVersion: detectAppVersion(),
-    osType: detectOsType(),
-  });
-  return { backend: page, page };
-}
-
-const { backend, page: pageBackend } = chooseBackend();
-
-export const telemetryConsentStore = new TelemetryConsentStore(backend);
+const pageBackend = browserTelemetryBackend({
+  storage: guardedLocalStorage(),
+  env: browserTelemetryEnv(),
+  // A browser that cannot keep the choice or an install id could only ask again on every start and never send:
+  // telemetry is off there, with no first-run dialog.
+  featureEnabled: isTelemetryFeatureEnabled() && keepsWrites(browserStorage("localStorage")),
+  surface: isNativeShell() ? "mobile" : "web",
+  serviceVersion: detectAppVersion(),
+  osType: detectOsType(),
+});
+export const telemetryConsentStore = new TelemetryConsentStore(pageBackend);
 
 const send: SendEvent = (eventName, attributes) => telemetryConsentStore.track(eventName, attributes);
 const track: TrackEvent = (eventName, attributes) => void send(eventName, attributes);
@@ -67,9 +52,7 @@ const reportError = (error: unknown): void => console.error(`telemetry: ${String
 export const usageAllowed = (): boolean =>
   // In a page, its client reads the choice every tab shares, at once and in both directions: another tab's opt-out holds
   // before this tab hears of it, and its re-consent counts before this tab's snapshot catches up.
-  pageBackend === undefined
-    ? telemetryConsentStore.snapshot.usageOn && telemetryConsentStore.snapshot.status.analyticsAllowed
-    : pageBackend.client.status().analyticsAllowed;
+  pageBackend.client.status().analyticsAllowed;
 
 export const usageDay = new UsageDay({ storage, allowed: usageAllowed });
 export const onboardingClock = new OnboardingClock(storage);
@@ -90,7 +73,7 @@ const refreshConsent = (): void => {
 
 export function startTelemetry(): void {
   refreshConsent();
-  if (pageBackend !== undefined && typeof window === "object") followOtherTabs(window, refreshConsent);
+  if (typeof window === "object") followOtherTabs(window, refreshConsent);
 }
 
 export function useTelemetryConsent(): TelemetryConsentSnapshot {
@@ -107,7 +90,6 @@ export function trackAppLaunch(
     "omo.channel": detectChannel(),
     "omo.launch_kind": kind,
     "omo.display_mode": displayModeOf({
-      desktop: desktopBridge() !== null,
       native: isNativeShell(),
       installed: runsInstalled(),
     }),
@@ -124,7 +106,7 @@ export function trackAppLaunch(
 function whenStartStateKnown(use: (state: StartState | undefined) => void): void {
   const known = (): void => {
     const configured = freshInstall === false || (appConnections?.state.phase ?? "unconfigured") !== "unconfigured";
-    const readsMark = !isNativeShell() && desktopBridge() === null;
+    const readsMark = !isNativeShell();
     const cleared = storageMarkStore.value.kind === "cleared";
     use(startStateOf(configured, readsMark ? (cleared ? "cleared" : "not_cleared") : undefined));
   };
@@ -217,7 +199,7 @@ export function trackMeshAction(action: string, outcome: string, memberCount?: n
 }
 
 /** Forgets this install; its once-a-day marks and its usage counts go with it, since the new install has sent nothing. */
-export async function forgetTelemetryData(): Promise<TelemetryForgetAnswer> {
+export async function forgetTelemetryData(): Promise<ClientForgetResult> {
   const answer = await telemetryConsentStore.forget();
   daily.clear();
   usageDay.forget();

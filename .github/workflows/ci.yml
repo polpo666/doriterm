@@ -27,7 +27,7 @@ concurrency:
 permissions:
   contents: read
 
-# A dev push's expensive jobs (installs, the e2e parts, Android, iOS, Desktop, Desktop (macOS), Windows) each share a
+# A dev push's expensive jobs (installs, the e2e parts, Android, iOS, Windows) each share a
 # group across dev pushes, a matrix job one per shard: one runs, the newest push waits, and a newer push replaces the
 # waiting one before a runner takes it, so the newest commit always gets a complete run (the proof after a merge, #3296).
 # A run whose waiting jobs were replaced ends cancelled; Check and the jobs that ran keep their results. Pull requests,
@@ -36,8 +36,7 @@ permissions:
 # newest push's waiting job: re-run only the newest dev run's jobs (macos-rerun.yml re-runs a run only when its macOS
 # jobs were lost and nothing else failed, and a run whose jobs a newer push replaced is never one).
 #
-# A pull request into dev must pass three checks: Check, Relay e2e and Web e2e. The platform jobs — Desktop,
-# Desktop (macOS) and Windows private state — are gated to a push on dev, so they run after the merge and never on a
+# A pull request into dev must pass three checks: Check, Relay e2e and Web e2e. The platform jobs are gated to a push on dev, so they run after the merge and never on a
 # pull request; the CI section of README.md says the same for a reader.
 #
 # A draft pull request runs no job at all: queued draft runs from many lanes held the org's runner slots while dev's
@@ -163,14 +162,12 @@ jobs:
 
   macos-scope:
     # Which macOS jobs this dev run needs (.github/scripts/macos-scope.ts, #3166): a job whose inputs did not change runs
-    # on Linux, skips its steps and reports success, so it never waits on GitHub's scarce macOS arm64 runners. A ready
-    # pull request is scoped the same way, for its Desktop jobs.
+    # on Linux, skips its steps and reports success.
     name: macOS scope
     if: (github.ref == 'refs/heads/dev' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     runs-on: ${{ vars.DORITERM_CI_E2B == 'on' && (github.event_name == 'schedule' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/dev')) && fromJSON(format('["self-hosted","e2b","linux","x64","8c","doriterm-ci-{0}-macos-scope"]', github.run_id)) || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
-      desktop: ${{ steps.scope.outputs.desktop }}
       ios: ${{ steps.scope.outputs.ios }}
       install: ${{ steps.scope.outputs.install }}
       current: ${{ steps.head.outputs.current }}
@@ -232,7 +229,7 @@ jobs:
       - name: Intended skip
         if: needs.macos-scope.outputs.install != 'true'
         run: |
-          echo "skipped: no desktop/iOS change (Install (macOS))" >> "$GITHUB_STEP_SUMMARY"
+          echo "skipped: no iOS or Host change (Install (macOS))" >> "$GITHUB_STEP_SUMMARY"
 
   shard-plan:
     # The per-file times both e2e jobs balance their shards by, restored once per run and handed to every shard as an
@@ -806,180 +803,7 @@ jobs:
       - name: Intended skip
         if: needs.macos-scope.outputs.ios != 'true'
         run: |
-          echo "skipped: no desktop/iOS change (iOS)" >> "$GITHUB_STEP_SUMMARY"
-
-  desktop:
-    # On the push to dev, and on a ready pull request that reaches the desktop app (macos-scope's desktop target), so a
-    # desktop change is launched packaged before it can merge (#3330).
-    name: Desktop
-    needs: macos-scope
-    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/dev') || (github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.macos-scope.outputs.desktop == 'true') }}
-    concurrency:
-      group: ${{ github.event_name == 'push' && 'ci-dev-desktop' || format('ci-{0}-desktop', github.run_id) }}
-      cancel-in-progress: false
-    runs-on: ${{ vars.DORITERM_CI_E2B == 'on' && (github.event_name == 'schedule' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/dev')) && fromJSON(format('["self-hosted","e2b","linux","x64","8c","doriterm-ci-{0}-desktop"]', github.run_id)) || 'ubuntu-latest' }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.5
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - name: Install herdr-core
-        env:
-          HC_URL: https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz
-          HC_SHA256: 3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df
-        run: |
-          mkdir -p "$RUNNER_TEMP/hc"
-          curl -fsSL "$HC_URL" -o "$RUNNER_TEMP/hc.tar.gz"
-          echo "$HC_SHA256  $RUNNER_TEMP/hc.tar.gz" | sha256sum --check --strict
-          tar -xzf "$RUNNER_TEMP/hc.tar.gz" -C "$RUNNER_TEMP/hc" herdr-core
-          ln -s herdr-core "$RUNNER_TEMP/hc/hc"
-          echo "HC_BIN=$RUNNER_TEMP/hc/hc" >> "$GITHUB_ENV"
-      - run: bun install --frozen-lockfile
-      # Ubuntu's AppArmor blocks the unprivileged user namespaces Chromium's sandbox needs; the app keeps its sandbox on.
-      - name: Allow the Chromium sandbox
-        # E2B's kernel has no AppArmor and its user namespaces are open already (doriterm#3257).
-        run: |
-          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
-            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          fi
-      # The e2e build trusts the e2e release key in place of the shipped ones (scripts/build.ts), so the hc-install spec
-      # can sign its fixture manifest; this packaged app only runs the specs and is never shipped.
-      - name: Package (electron-builder --dir)
-        working-directory: apps/desktop
-        env:
-          DORITERM_E2E_RELEASE_KEYS: "1"
-        run: bun run pack
-      # Installing and packing must not rewrite tracked files: a declared bin that is not committed executable gets chmodded.
-      - name: The tree is clean after install and pack
-        run: |
-          if [ -n "$(git status --porcelain)" ]; then
-            git status --porcelain
-            git diff --stat --summary
-            git --no-pager diff
-            exit 1
-          fi
-      - name: Launch the packaged app
-        working-directory: apps/desktop
-        env:
-          DORIFACE_E2E_EXECUTABLE: ${{ github.workspace }}/apps/desktop/dist/release/linux-unpacked/Doriterm
-          # Electron's own stdout/stderr, so a launch that never connects says why.
-          DEBUG: pw:browser
-        run: xvfb-run --auto-servernum bun run test:e2e
-
-  desktop-macos:
-    # The desktop app ships for macOS first (signed and notarized dmg and zip), and part of its suite only runs there:
-    # the hidden-inset titlebar spec and the app-menu spec skip on every other platform, and the shortcut, split-focus
-    # and pairing-link specs take their Command branch only on a Mac (#609). It runs on the push to dev and on a ready pull
-    # request; on either a commit that does not reach the desktop app runs it on Linux, where it skips and passes (#3330).
-    name: Desktop (macOS)
-    needs: macos-scope
-    if: ${{ ((github.ref == 'refs/heads/dev' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) && needs.macos-scope.outputs.current != 'false') || (github.event_name == 'pull_request' && !github.event.pull_request.draft) }}
-    concurrency:
-      group: ${{ github.event_name == 'push' && 'ci-dev-desktop-macos' || format('ci-{0}-desktop-macos', github.run_id) }}
-      cancel-in-progress: false
-    runs-on: ${{ needs.macos-scope.outputs.desktop == 'true' && 'macos-latest' || 'ubuntu-latest' }}
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: needs.macos-scope.outputs.desktop == 'true'
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: needs.macos-scope.outputs.desktop == 'true'
-        with:
-          bun-version: 1.4.5
-      # bun's install cache and Electron's own downloads; the packed app itself is rebuilt every run.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: needs.macos-scope.outputs.desktop == 'true'
-        with:
-          path: |
-            ~/.bun/install/cache
-            ~/Library/Caches/electron
-            ~/Library/Caches/electron-builder
-          key: macos-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
-          restore-keys: macos-${{ runner.arch }}-
-      - name: Install herdr-core
-        if: needs.macos-scope.outputs.desktop == 'true'
-        env:
-          HC_SHA256_AARCH64: 90798daadefa8d126b90ef0bcdbe9c7dda9c6cfbf011a247065ab5da348f350e
-          HC_SHA256_X86_64: 35144041969e870ddb4edcd2fd08fd26dfe5cee7d18e6b48adb276f90a48aa19
-        run: |
-          case "${{ runner.arch }}" in
-            X64) arch=x86_64; sha="$HC_SHA256_X86_64" ;;
-            *) arch=aarch64; sha="$HC_SHA256_AARCH64" ;;
-          esac
-          mkdir -p "$RUNNER_TEMP/hc"
-          curl -fsSL "https://releases.herdr.dev/core/0.1.22/herdr-core-macos-$arch.tar.gz" -o "$RUNNER_TEMP/hc.tar.gz"
-          echo "$sha  $RUNNER_TEMP/hc.tar.gz" | shasum -a 256 --check --strict
-          tar -xzf "$RUNNER_TEMP/hc.tar.gz" -C "$RUNNER_TEMP/hc" herdr-core
-          ln -s herdr-core "$RUNNER_TEMP/hc/hc"
-          echo "$RUNNER_TEMP/hc" >> "$GITHUB_PATH"
-          echo "HC_BIN=$RUNNER_TEMP/hc/hc" >> "$GITHUB_ENV"
-          "$RUNNER_TEMP/hc/hc" --version
-      - name: Install dependencies
-        if: needs.macos-scope.outputs.desktop == 'true'
-        run: bun install --frozen-lockfile
-      - name: Desktop units
-        if: needs.macos-scope.outputs.desktop == 'true'
-        working-directory: apps/desktop
-        run: bun test
-      # As the Linux desktop job: the e2e build trusts the e2e release key, and this packaged app is never shipped.
-      - name: Package (electron-builder --dir)
-        if: needs.macos-scope.outputs.desktop == 'true'
-        working-directory: apps/desktop
-        env:
-          DORITERM_E2E_RELEASE_KEYS: "1"
-        run: bun run pack
-      # The dictation addon (apps/desktop/native, #726) was just built by pack: it is universal and loads without a prompt.
-      # The slice check is scripts/universal-addon.ts, whose test runs on every pull request (#1116).
-      - name: Dictation addon
-        if: needs.macos-scope.outputs.desktop == 'true'
-        working-directory: apps/desktop
-        run: |
-          bun scripts/universal-addon.ts dist/native/speech.node
-          bun scripts/speech-smoke.ts
-      # Installing and packing must not rewrite tracked files (the same check the Linux Desktop job makes).
-      - name: The tree is clean after install and pack
-        if: needs.macos-scope.outputs.desktop == 'true'
-        run: |
-          if [ -n "$(git status --porcelain)" ]; then
-            git status --porcelain
-            git diff --stat --summary
-            git --no-pager diff
-            exit 1
-          fi
-      # CI points the specs at electron-builder --dir output so the app that launches is the packaged one, as on Linux.
-      - name: Find the packaged app
-        if: needs.macos-scope.outputs.desktop == 'true'
-        run: |
-          app="$(find apps/desktop/dist/release -maxdepth 2 -name Doriterm.app -print -quit)"
-          test -n "$app"
-          echo "DORIFACE_E2E_EXECUTABLE=$PWD/$app/Contents/MacOS/Doriterm" >> "$GITHUB_ENV"
-      - name: Launch the packaged app
-        if: needs.macos-scope.outputs.desktop == 'true'
-        working-directory: apps/desktop
-        env:
-          CI: "1"
-          # Electron's own stdout/stderr, so a launch that never connects says why.
-          DEBUG: pw:browser
-        run: bun run test:e2e
-      - if: needs.macos-scope.outputs.desktop == 'true' && failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: desktop-macos-e2e
-          path: |
-            apps/desktop/test-results
-            apps/desktop/playwright-report
-          if-no-files-found: ignore
-          retention-days: 1
-      - name: Intended skip
-        if: needs.macos-scope.outputs.desktop != 'true'
-        run: |
-          echo "skipped: no desktop/iOS change (Desktop (macOS))" >> "$GITHUB_STEP_SUMMARY"
+          echo "skipped: no iOS or Host change (iOS)" >> "$GITHUB_STEP_SUMMARY"
 
   windows-private-state:
     # Host key custody on Windows (#406): ACLs, not POSIX mode bits. Both supported Windows architectures run the
@@ -1021,8 +845,8 @@ jobs:
       - name: Compiled host keeps its keys across two starts
         shell: bash
         run: |
-          bun run --cwd apps/desktop build:host ${{ matrix.target }}
-          host="apps/desktop/dist/host/${{ matrix.target }}/doriface-host.exe"
+          bun run --cwd apps/host build ${{ matrix.target }}
+          host="apps/host/dist/${{ matrix.target }}/doriface-host.exe"
           state="$USERPROFILE/.doriterm-406-state"  # under the profile: $RUNNER_TEMP sits on runner paths other accounts may re-permission, which the namespace rule refuses
           first=$("$host" fingerprint --state-dir "$state")
           second=$("$host" fingerprint --state-dir "$state")

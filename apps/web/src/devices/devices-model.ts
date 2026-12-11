@@ -1,5 +1,4 @@
 import { type HostInfo, type MachineView, systemName } from "@doriface/protocol";
-import type { DesktopPairedDevice } from "../desktop/pair-bridge.ts";
 import { meshLineHostId } from "../mesh/groups.ts";
 import { describeProblem, type Problem } from "../problems/problem.ts";
 import type { MachineEntry } from "../workspace/machines.ts";
@@ -210,50 +209,4 @@ export function reachableMachines(entries: readonly MachineEntry[]): {
 } {
   const value = entries.filter((entry) => entry.state === "connected").length;
   return { value, spoken: `${value} of ${entries.length} machines reachable` };
-}
-
-/** A paired device's chip: whether it holds a session now, or "paired" when its host does not say. */
-export type DeviceStateName = "online" | "idle" | "paired";
-
-export const DEVICE_STATE_LABEL: Readonly<Record<DeviceStateName, string>> = {
-  online: "Online",
-  idle: "Idle",
-  paired: "Paired",
-};
-
-/** A device on now reads done; idle and paired stay quiet. */
-export const DEVICE_STATE_TONE: Readonly<Record<DeviceStateName, "done" | "neutral">> = {
-  online: "done",
-  idle: "neutral",
-  paired: "neutral",
-};
-
-const ACCESS_LABEL = { control: "Can type into lanes", read: "Read only" } as const;
-
-export interface DeviceRow {
-  readonly id: string;
-  readonly name: string;
-  /** "Safari · paired 3 days ago", or "app.doriterm.com · Chrome" for a browser that names its origin. */
-  readonly subline: string;
-  /** What it may do here; empty when its host does not say. */
-  readonly detail: string;
-  readonly state: DeviceStateName;
-  readonly browser: boolean;
-}
-
-/** Paired phones and browsers: what they run in, when they paired, what they may do and whether they are on now. */
-export function deviceRows(devices: readonly DesktopPairedDevice[], now: number): DeviceRow[] {
-  return devices.map((device) => {
-    const at = Date.parse(device.pairedAt);
-    const when = Number.isNaN(at) ? undefined : `paired ${ago(at, now)}`;
-    const parts = device.origin === undefined ? [device.client ?? device.id, when] : [device.origin, device.client];
-    return {
-      id: device.id,
-      name: device.name,
-      subline: parts.filter((part) => part !== undefined).join(" · "),
-      detail: device.access === undefined ? "" : ACCESS_LABEL[device.access],
-      state: device.online === undefined ? "paired" : device.online ? "online" : "idle",
-      browser: device.origin !== undefined || /browser|chrome|safari|firefox/i.test(device.name),
-    };
-  });
 }

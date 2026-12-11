@@ -1,16 +1,13 @@
 import type { HcConnection } from "@doriface/client";
 import { useSyncExternalStore } from "react";
-import type { HostStartFailure } from "../desktop/bridge.ts";
 import { AttemptBudget, AttemptTimeoutError } from "./attempt-budget.ts";
 import {
   connect,
   DeviceNotPairedError,
-  LoopbackTokenError,
   type ConnectionPath,
   type OpenConnection,
   type OpenOptions,
 } from "./connect.ts";
-import type { DirectReason } from "./direct-attempt.ts";
 import { helloName } from "./hello-name.ts";
 import { closeCodeOf, isFinal, isHostOffline } from "./host-failure.ts";
 import { MeshConnections, type MemberEntry } from "./mesh-connections.ts";
@@ -58,7 +55,6 @@ export type ConnectionState =
       readonly phase: "open";
       readonly connection: HcConnection;
       readonly path: ConnectionPath;
-      readonly directReason?: DirectReason | undefined;
       /**
        * How long this attempt took to open the session, measured on this device from its start (#637). Absent when this
        * store did not dial the session itself (one pairing proved and handed over, #1271): no figure rather than a guess.
@@ -76,8 +72,6 @@ export type ConnectionState =
       /** While resuming: why the last dial to carry the session on failed (a host gone answers 4404). */
       readonly resumeFailure?: Error | undefined;
     }
-  /** This computer's host did not start: nothing is tried until a start succeeds. */
-  | { readonly phase: "host-failed"; readonly failure: HostStartFailure }
   | {
       readonly phase: "failed";
       readonly settling?: boolean;
@@ -97,12 +91,6 @@ export type ConnectionState =
  */
 const STABLE_CONNECTION_MS = 10_000;
 
-/** This computer's host, as the desktop app runs it: where it listens now, and why it did not start. */
-export interface LocalHostStarter {
-  start(): Promise<{ readonly url: string; readonly token: string }>;
-  failure(cause: unknown): HostStartFailure;
-}
-
 /** Owns the one live connection: connects, reconnects with backoff, and reports its state. */
 export class ConnectionStore {
   #settings: ConnectionSettings;
@@ -113,10 +101,6 @@ export class ConnectionStore {
   #stale: HcConnection | null = null;
   /** The attempt the pending retry timer will make, so `retryNow` can make it at once. */
   #pending: number | null = null;
-  /** The next attempt goes to the relay at once: the one before it was a direct link that dropped (#446 §4). */
-  #relayFirst = false;
-  /** Asked before each retry of a loopback link: this computer's host, started again if it died (the desktop app). */
-  #localHost: LocalHostStarter | null = null;
   /** The live connection has been up past {@link STABLE_CONNECTION_MS}, so its next drop starts the ladder over. */
   #stable = false;
   #stableTimer: ReturnType<typeof setTimeout> | undefined;
@@ -213,30 +197,8 @@ export class ConnectionStore {
     this.#save(this.#settings);
   }
 
-  /** Shows the connecting state while the desktop app restarts its local host before the first attempt. */
-  restoring(): void {
-    this.stop();
-    this.#set({ phase: "connecting", attempt: 0, stale: null });
-  }
-
-  /**
-   * In the desktop app a loopback link is to this computer's own host. When that link fails and is tried again, the
-   * host is asked for first: it answers at once while it runs, and starts again (on a new port, with a new token) if
-   * it died, so the retry reaches a host that is there instead of the one that is gone (#515).
-   */
-  restartsLocalHost(starter: LocalHostStarter): void {
-    this.#localHost = starter;
-  }
-
-  /** The desktop app's local host did not start at boot: its cause is shown and the saved link is not tried. */
-  hostStartFailed(failure: HostStartFailure): void {
-    this.stop();
-    this.#set({ phase: "host-failed", failure });
-  }
-
   start(): void {
     this.stop();
-    this.#relayFirst = false;
     if (!isConfigured(this.#settings)) {
       this.#set({ phase: "unconfigured" });
       return;
@@ -271,13 +233,8 @@ export class ConnectionStore {
     if (this.#offline()) return this.#hold(attempt);
     const abort = new AbortController();
     this.#abort = abort;
-    const relayFirst = this.#relayFirst;
-    this.#relayFirst = false;
-    const options: OpenOptions = {
-      ...(relayFirst ? { skipDirect: true } : {}),
-      // Initial fresh connect keeps best-of-3 for lowest latency; retries and post-4404 probes open 1 socket.
-      ...(attempt > 0 || this.#lastHostOffline ? { bestOf: 1 } : {}),
-    };
+    // A fresh connect races three sockets. Retries and post-4404 probes use one.
+    const options: OpenOptions = attempt > 0 || this.#lastHostOffline ? { bestOf: 1 } : {};
     this.#redialing(attempt);
     const started = this.#now();
     try {
@@ -307,7 +264,6 @@ export class ConnectionStore {
   adopt(opened: OpenConnection, settings?: ConnectionSettings): void {
     this.stop();
     if (settings !== undefined) this.#settings = lockRelay(settings);
-    this.#relayFirst = false;
     const abort = new AbortController();
     this.#abort = abort;
     this.#current = 0;
@@ -336,7 +292,6 @@ export class ConnectionStore {
       if (this.#abort !== abort) return;
       this.#resume?.stop();
       this.#resume = null;
-      if (opened.path === "direct") this.#relayFirst = true;
       this.#stale = connection;
       const closedFor = this.#closedFor;
       this.#closedFor = null;
@@ -353,7 +308,6 @@ export class ConnectionStore {
       phase: "open",
       connection,
       path: opened.path,
-      ...(opened.directReason === undefined ? {} : { directReason: opened.directReason }),
       ...(connectMs === undefined ? {} : { connectMs }),
       ...(opened.session === undefined ? {} : { kex: opened.session.secure.suite ?? "x25519" }),
     });
@@ -442,7 +396,7 @@ export class ConnectionStore {
     this.#paused = false;
     this.#timer = setTimeout(() => {
       this.#clearWait();
-      void this.#again(attempt);
+      void this.#attempt(attempt);
     }, delay);
   }
 
@@ -468,7 +422,7 @@ export class ConnectionStore {
     this.#offlineStreak = 0;
     this.#clearWait();
     this.#markWokeThisTick();
-    void this.#again(attempt);
+    void this.#attempt(attempt);
   }
 
   #clearWait(): void {
@@ -505,9 +459,7 @@ export class ConnectionStore {
     const settling =
       this.#settings.viewMember === true &&
       (error instanceof DeviceNotPairedError || ("code" in error && error.code === 4401));
-    // The desktop app's own host is asked for its current token before each retry (#515), so a refused one is not final.
-    const asksForToken = error instanceof LoopbackTokenError && this.#localHost !== null;
-    if (isFinal(error) && !settling && !asksForToken) {
+    if (isFinal(error) && !settling) {
       this.#stale = null;
       this.#set({ phase: "failed", error, retryInMs: null, retryAt: null, stale: null, ...dropped });
       return;
@@ -556,30 +508,6 @@ export class ConnectionStore {
     });
   }
 
-  /** A retry: for a loopback link in the desktop app, this computer's host first, then the link to where it is now. */
-  async #again(attempt: number): Promise<void> {
-    const starter = this.#localHost;
-    if (starter === null || this.#settings.mode !== "loopback") return this.#attempt(attempt);
-    const asked = this.#settings;
-    const abort = new AbortController();
-    this.#abort = abort;
-    this.#redialing(attempt);
-    let where: { readonly url: string; readonly token: string };
-    try {
-      where = await starter.start();
-    } catch (cause) {
-      if (abort.signal.aborted || this.#settings !== asked) return undefined;
-      this.#stale = null;
-      return this.#set({ phase: "host-failed", failure: starter.failure(cause) });
-    }
-    if (abort.signal.aborted || this.#settings !== asked) return undefined;
-    if (where.url !== asked.loopbackUrl || where.token !== asked.token) {
-      this.#settings = { ...asked, loopbackUrl: where.url, token: where.token };
-      this.#save(this.#settings);
-    }
-    return this.#attempt(attempt);
-  }
-
   /**
    * Makes a waiting retry now instead of at the end of its back-off (the page can work again), or replaces an attempt
    * already in flight; the workspace stays (#636).
@@ -604,7 +532,7 @@ export class ConnectionStore {
       if (this.#state.phase !== "connecting") return;
       this.#budget.reset();
       this.#abort?.abort();
-      void this.#again(this.#current);
+      void this.#attempt(this.#current);
     });
   }
 

@@ -10,9 +10,8 @@ describe("launch facts", () => {
   });
 
   test("the shell decides the display mode before an installed web app does", () => {
-    expect(displayModeOf({ desktop: true, native: false, installed: true })).toBe("desktop_shell");
-    expect(displayModeOf({ desktop: false, native: true, installed: true })).toBe("native_shell");
-    expect(displayModeOf({ desktop: false, native: false, installed: true })).toBe("installed_app");
-    expect(displayModeOf({ desktop: false, native: false, installed: false })).toBe("browser_tab");
+    expect(displayModeOf({ native: true, installed: true })).toBe("native_shell");
+    expect(displayModeOf({ native: false, installed: true })).toBe("installed_app");
+    expect(displayModeOf({ native: false, installed: false })).toBe("browser_tab");
   });
 });

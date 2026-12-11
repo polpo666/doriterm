@@ -66,7 +66,7 @@ export function resolveRange(range: RangeSpec, size: number): ByteRange | null {
   return { offset: range.start, length: end - range.start + 1 };
 }
 
-/** electron-updater's differential download asks for at most 1000 ranges a request. */
+/** Bound work for one multipart byte range request. */
 const MAX_PARTS = 1000;
 
 /**
@@ -184,7 +184,7 @@ async function fromBucket(
 }
 
 /**
- * A release file from R2 through the edge cache, for `/v/`, `/desktop/<channel>/<version>/` and
+ * A release file from R2 through the edge cache, for `/v/` and
  * `/host/<channel>/<version>/` alike. While the version has no `.complete` marker, or R2 fails, the answer is a 302 to
  * the same file on GitHub Releases.
  */

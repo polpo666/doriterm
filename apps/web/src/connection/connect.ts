@@ -1,12 +1,7 @@
-import { HcConnection, HcHandshakeTimeoutError } from "@doriface/client";
+import { HcConnection } from "@doriface/client";
 import type { ByteLink } from "@doriface/client";
 import { type ClientSuite, earlyAllowed, type SecureSession } from "@doriface/crypto";
 import { clientSocketCount, connectRelayClient } from "@doriface/relay-client";
-import { directDial, type PageAccess, pageAccess, parseDirectAddress } from "./direct-address.ts";
-import { attemptDirect, DIRECT_BUDGET_MS, DirectFailure, type DirectReason, openDirectLink } from "./direct-attempt.ts";
-import { directBudgetProbe } from "./direct-budget-probe.ts";
-import { canForwardPlainWs, openForwardedLink } from "./direct-forward.ts";
-import { DIRECT_PATH_ENABLED } from "./direct-switch.ts";
 import { type DialBudget, relayUpgrades } from "./relay-dial-budget.ts";
 import { BROWSER_DEPS, type RelayDeps } from "./relay-deps.ts";
 import { resolveRelayTraffic } from "./relay-traffic.ts";
@@ -33,14 +28,13 @@ export class LoopbackTokenError extends Error {
   }
 }
 
-/** Which transport carried the session, so the workspace can say Direct or Relay (#446 §5). */
-export type ConnectionPath = "direct" | "relay" | "loopback";
+/** Which transport carried the session, so the workspace can say Relay or Loopback (#446 §5). */
+export type ConnectionPath = "relay" | "loopback";
 
-/** A session that opened, and the path it opened on; `directReason` says why direct did not carry it, when one is set. */
+/** A session that opened, and the path it opened on; its session keeps the relay link resumable. */
 export interface OpenConnection {
   readonly connection: HcConnection;
   readonly path: ConnectionPath;
-  readonly directReason?: DirectReason | undefined;
   /**
    * The encrypted session under the connection and how to dial its path again, so a dropped socket is carried on
    * instead of the session being opened anew (contract v1.11). Absent on the loopback path, which has no session.
@@ -49,14 +43,6 @@ export interface OpenConnection {
 }
 
 export interface OpenOptions {
-  /** What this page may open itself; the browser's own secure context and the desktop shell's forwarder (#446 §0). */
-  readonly page?: PageAccess | undefined;
-  /** The direct race's budget; the contract's 300 ms unless a test needs another. */
-  readonly budgetMs?: number | undefined;
-  /** This attempt dials the relay at once: the one before it was a direct link that dropped (#446 §4). */
-  readonly skipDirect?: boolean | undefined;
-  /** Runs the direct race though the switch is off (`DIRECT_PATH_ENABLED`): for tests of the mechanism only. */
-  readonly directPath?: boolean | undefined;
   /**
    * How long the whole attempt may take before it fails and everything it opened is closed (#653). The store grows this
    * after an attempt times out, so a slower path still gets a chance while a dead one cannot hold the UI.
@@ -69,16 +55,7 @@ export interface OpenOptions {
   readonly bestOf?: number | undefined;
 }
 
-/** This page's access: a secure context refuses plain `ws://` to another machine unless the shell forwards it (#449). */
-const thisPage = (): PageAccess => ({ ...pageAccess(), forwardsPlainWs: canForwardPlainWs() });
-
-/**
- * Opens a framed herdr-core connection with the given settings. In relay mode the relay carries the session (#2070).
- * With the direct path switched on, the desktop shell tries a saved direct address first with the same pinned Noise
- * session; the relay carries the session when direct does not answer within the budget, or fails for any reason, so a
- * broken direct address never costs the connection (#446 §2). A browser has no direct path either way: its sessions are
- * the relay's (#1381 §8).
- */
+/** Opens a framed herdr-core connection through the relay or an explicit loopback gateway. */
 export async function connect(
   settings: ConnectionSettings,
   signal?: AbortSignal,
@@ -149,23 +126,21 @@ async function openOnPath(
     });
     return { connection: await HcConnection.open(link, signal === undefined ? {} : { signal }), path: "loopback" };
   }
-  // The host's pin (contract v1.14) decides the kind for both paths; a 4414 is tried once more with session-pq-eph.
+  // The host's pin (contract v1.14) decides the relay session's handshake; a 4414 is tried once more with session-pq-eph.
   return deps.pins.dial(
     settings.hostId,
-    (suite) => openHostPaths(settings, signal, deps, options, suite),
+    (suite) => openRelayConnection(settings, signal, deps, options, suite),
     (opened) => opened.session?.secure,
   );
 }
 
-async function openHostPaths(
+async function openRelayConnection(
   settings: ConnectionSettings,
   signal: AbortSignal | undefined,
   deps: RelayDeps,
   options: OpenOptions,
   suite: ClientSuite,
 ): Promise<OpenConnection> {
-  const direct = await openDirect(settings, signal, deps, options, suite);
-  if ("connection" in direct) return { connection: direct.connection, path: "direct", session: direct.session };
   signal?.throwIfAborted();
   const relayed = await openRelaySession(settings, deps, signal, options.bestOf, suite);
   const helloSent = earlyAllowed(suite);
@@ -178,96 +153,7 @@ async function openHostPaths(
       secure: relayed,
       redial: (again) => dialRelay(settings, again, deps.dials ?? relayUpgrades, 1, deps.createSocket),
     },
-    ...(direct.reason === undefined ? {} : { directReason: direct.reason }),
   };
-}
-
-type DirectOutcome =
-  | { readonly connection: HcConnection; readonly session: ResumableSession }
-  | { readonly reason: DirectReason | undefined };
-
-/**
- * One direct attempt at a saved address. Every failure is a value here: the caller dials the relay next, so an address
- * that cannot be used costs a reason, never the connection.
- */
-async function openDirect(
-  settings: ConnectionSettings,
-  signal: AbortSignal | undefined,
-  deps: RelayDeps,
-  options: OpenOptions,
-  suite: ClientSuite,
-): Promise<DirectOutcome> {
-  // #2070: the direct path is off. connect() goes to the relay, and the address a file holds is left unused; no reason
-  // is set, as no attempt was made.
-  if (!(options.directPath ?? DIRECT_PATH_ENABLED)) return { reason: undefined };
-  // #1381 §8: a browser reaches every member over the relay. Only the desktop shell's forwarder may dial a saved
-  // address, so everywhere else connect() goes to the relay and the address an older file holds is left unused.
-  if (!canForwardPlainWs()) return { reason: undefined };
-  if (options.skipDirect === true) return { reason: undefined };
-  const address = parseDirectAddress(settings.directUrl);
-  if (!address.usable) return { reason: address.reason === "no address is set" ? undefined : "unusable-address" };
-  const dial = directDial(address, options.page ?? thisPage());
-  if (dial.kind === "blocked") return { reason: "blocked" };
-  const open =
-    dial.kind === "forward" ? (url: string, attempt: AbortSignal) => openForwardedLink(url, attempt) : undefined;
-  const budgetMs = options.budgetMs ?? directBudgetProbe() ?? DIRECT_BUDGET_MS;
-  const startedAt = performance.now();
-  try {
-    const secured = await attemptDirect({
-      url: dial.url,
-      ...(open === undefined ? {} : { open }),
-      budgetMs,
-      ...(signal === undefined ? {} : { signal }),
-      secure: (link) => openSessionOn(link, settings, deps, suite),
-    });
-    const left = budgetMs - (performance.now() - startedAt);
-    const connection = await provedSession(secured, left, signal, earlyAllowed(suite));
-    const redial = (again: AbortSignal): Promise<ByteLink> =>
-      open === undefined ? openDirectLink(dial.url, again) : open(dial.url, again);
-    return { connection, session: { secure: secured, redial } };
-  } catch (error) {
-    return { reason: directFailureReason(error) };
-  }
-}
-
-/**
- * Why the framed hello did not make a session, in the words the status bar uses. The error decides, never a clock: the
- * deadline's own timeout has a class of its own, while a handshake that finished early with an unusable answer (a core
- * mismatch, a malformed reply, a socket that closed) is the host's answer being wrong, not its absence (#744).
- */
-export function helloFailureReason(error: unknown): DirectReason {
-  return error instanceof HcHandshakeTimeoutError ? "no-answer" : "could-not-connect";
-}
-
-/**
- * The framed hello is the rest of the proof: it runs on what is left of the direct budget, so a host that answers the
- * Noise handshake and then stalls cannot hold the session instead of the relay (#640).
- */
-async function provedSession(
-  link: SecureSession,
-  leftMs: number,
-  signal: AbortSignal | undefined,
-  helloSent: boolean,
-): Promise<HcConnection> {
-  const left = Math.max(0, leftMs);
-  try {
-    return await HcConnection.open(link, {
-      helloSent,
-      handshakeTimeoutMs: left,
-      ...(signal === undefined ? {} : { signal }),
-    });
-  } catch (error) {
-    const reason = helloFailureReason(error);
-    throw new DirectFailure(
-      reason,
-      reason === "no-answer" ? "no answer within the budget" : "the direct session was not proved",
-      { cause: error },
-    );
-  }
-}
-
-function directFailureReason(error: unknown): DirectReason {
-  return error instanceof DirectFailure ? error.reason : "could-not-connect";
 }
 
 /**

@@ -6,10 +6,10 @@
  * convert), is a release pull request, or carries the `no-changelog` label for an internal change. A fragment the release
  * cannot place fails whatever else the pull request does. A release pull request adds a `## vX.Y.Z` section with lines,
  * moves every Unreleased line into it, deletes every fragment (changelog-assemble.ts does both) and sets that version in
- * apps/desktop/package.json. Every new section is held to that whatever else the pull request does, a fragment, an
+ * package.json. Every new section is held to that whatever else the pull request does, a fragment, an
  * Unreleased line or the label included (#1270), so an empty or hand-made section cannot stand in for a release; a pull
  * request therefore adds at most one release section, the version it sets (#1194). The one exception is a backfill, a
- * section for a version older than the one apps/desktop/package.json declares at the base, written for a release that
+ * section for a version older than the one package.json declares at the base, written for a release that
  * shipped without one (#815): it needs lines, but it is not a release and does not count as a changelog line.
  *
  * Usage: bun .github/scripts/changelog-check.ts <base sha>
@@ -66,15 +66,15 @@ const RELEASE_HEADING = /^##\s+\[?v?(\d+\.\d+\.\d+[^\]\s]*)/;
 const releaseHeadings = (changelog: string): Set<string> =>
   new Set(changelog.split(/\r?\n/).flatMap((line) => RELEASE_HEADING.exec(line)?.[1] ?? []));
 
-/** The version apps/desktop/package.json declares at a revision, or undefined when the file or its version is absent. */
-async function desktopVersion(revision: string): Promise<string | undefined> {
-  const shown = await git("show", `${revision}:apps/desktop/package.json`);
+/** The version package.json declares at a revision, or undefined when the file or its version is absent. */
+async function declaredVersion(revision: string): Promise<string | undefined> {
+  const shown = await git("show", `${revision}:package.json`);
   if (shown.code !== 0) return undefined;
   let manifest: unknown;
   try {
     manifest = JSON.parse(shown.out);
   } catch {
-    fail(`apps/desktop/package.json at ${revision} is not JSON`);
+    fail(`package.json at ${revision} is not JSON`);
   }
   const version: unknown =
     typeof manifest === "object" && manifest !== null ? Reflect.get(manifest, "version") : undefined;
@@ -132,7 +132,7 @@ const newSections = [...releaseHeadings(afterText)].filter((version) => !release
 
 let newReleases: string[] = [];
 if (newSections.length > 0) {
-  const [versionBefore, versionAfter] = await Promise.all([desktopVersion(mergeBase), desktopVersion("HEAD")]);
+  const [versionBefore, versionAfter] = await Promise.all([declaredVersion(mergeBase), declaredVersion("HEAD")]);
   const isBackfill = (version: string): boolean =>
     versionBefore !== undefined && Bun.semver.order(version, versionBefore) < 0;
   newReleases = newSections.filter((version) => !isBackfill(version));
@@ -148,7 +148,7 @@ if (newSections.length > 0) {
     if (entries.length === 0) reasons.push("it has no lines");
     if (!isBackfill(version)) {
       if (versionAfter !== version || versionBefore === version)
-        reasons.push(`this pull request does not set version ${version} in apps/desktop/package.json`);
+        reasons.push(`this pull request does not set version ${version} in package.json`);
       if (left.length > 0) reasons.push(`Unreleased still holds ${left.join(" ")}`);
       // changelog-assemble.ts writes the lines as they were; rewording them is a later edit of the section (#1190).
       const dropped = gaveUp.filter((entry) => !entries.includes(entry));
@@ -165,7 +165,7 @@ if (newSections.length > 0) {
     fail(
       `This pull request adds a release section that is not a release (${refusals.join(" | ")}). A release pull ` +
         `request moves every Unreleased line and fragment into the new section and sets that version in ` +
-        `apps/desktop/package.json; any other change adds its own fragment in ${FRAGMENT_DIR}/ or carries the ` +
+        `package.json; any other change adds its own fragment in ${FRAGMENT_DIR}/ or carries the ` +
         `${EXEMPT_LABEL} label.`,
     );
   }

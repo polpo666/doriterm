@@ -1,8 +1,6 @@
 import { IconButton, MachineHeader, RowWithActions, SidebarSection, SpaceRow, cn, type Space } from "@doriface/ui";
 import { Plus } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { desktopBridge } from "../desktop/bridge.ts";
-import { useConnectionSettings } from "../connection/store.ts";
 import { SpaceActions, SpaceMenuItems } from "./space-actions.tsx";
 import { type HeaderButton, MachineGroup } from "./machine-group.tsx";
 import { MachineNotice } from "./machine-notice.tsx";
@@ -99,8 +97,6 @@ function SpacesLists({
   readonly phone: boolean;
   readonly machines: ReturnType<typeof useMachinesContext>;
 }) {
-  const settings = useConnectionSettings();
-  const ownComputer = desktopBridge() !== null && settings.mode === "loopback";
   // The layout documents' spaces (#404): picking one shows it on the tab it showed last.
   const { spaces, selected, select, move, repoPlaces } = useSpaceSelection();
   const colors = useSpaceColors(useMemo(() => spaces.map((space) => space.id), [spaces]));
@@ -188,8 +184,8 @@ function SpacesLists({
     <MachineHeader
       {...(button === undefined ? {} : { buttonProps: button })}
       name={machine.name}
-      local={machine.local && ownComputer}
-      state={linkDown !== null ? linkDown : machine.local && ownComputer ? "this machine" : stateLabel(machine.state)}
+      local={false}
+      state={linkDown ?? stateLabel(machine.state)}
       alarm={linkDown === null && ALARM.has(machine.state)}
       tabs={tabs}
       connected={linkDown === null && machine.state === "connected"}
@@ -223,9 +219,7 @@ function SpacesLists({
         <MachinesListError cause={machines.listError} className="mx-1 mt-1" />
       )}
       {grouped === undefined ? (
-        <section aria-label={ownComputer ? "Spaces on this machine" : "Spaces on connected machine"}>
-          {listOf(shownSpaces, false)}
-        </section>
+        <section aria-label="Spaces on connected machine">{listOf(shownSpaces, false)}</section>
       ) : (
         <div ref={list} className={cn("relative flex flex-col", rail ? RAIL_GROUP_GAP : "gap-6")}>
           {overlay}

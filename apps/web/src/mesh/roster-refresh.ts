@@ -13,7 +13,6 @@ import { inViewSlot, membershipBundle, prepareMembership } from "./membership-st
 import type { MembershipStore } from "./membership.ts";
 import { exchangeRoster, type RosterContext } from "./roster-client.ts";
 import { meshNameOf } from "./member-name.ts";
-import { docCallsOf, thisComputerTalk } from "./this-computer.ts";
 
 const tried = new WeakSet<object>();
 /** When each settling machine was last asked for the roster. */
@@ -174,17 +173,8 @@ export function followSession(open: OpenSession, deps: RosterDeps = BROWSER_ROST
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** How many times one loopback session asks its own host to take the desktop app in before it shows why it stopped. */
-export const THIS_COMPUTER_ATTEMPTS = ADMIT_RETRY_MS.length;
-
 /** The connections a page follows: the app's store, or a test's. */
 export type Sessions = Pick<typeof connectionStore, "entries" | "subscribe">;
-
-/** This computer's host, recorded on the loopback selection once known, so the vault and Settings name it (#3069). */
-function adoptThisComputer(hostId: string): void {
-  const { mode, hostId: selected } = connectionStore.settings;
-  if (mode === "loopback" && selected !== hostId) connectionStore.edit({ hostId, hostKey: "", directUrl: "" });
-}
 
 /**
  * A browser page's roster deps: none for a loopback session (a page served by a host for local development), which is
@@ -192,18 +182,6 @@ function adoptThisComputer(hostId: string): void {
  */
 export const browserSessionDeps = (entry: Entry): RosterDeps | undefined =>
   entry.state.phase === "open" && entry.state.path === "loopback" ? undefined : BROWSER_ROSTER;
-
-/**
- * The desktop app's roster deps (only the desktop shell's boot uses them, `main.tsx`). Its loopback session to its own
- * computer's host carries no device key, so its admission and refresh go through that host's documents instead
- * (`this-computer.ts`).
- */
-export function desktopSessionDeps(entry: Entry): RosterDeps {
-  const { state } = entry;
-  if (state.phase !== "open" || state.path !== "loopback") return BROWSER_ROSTER;
-  const talk = thisComputerTalk({ calls: docCallsOf(state.connection), refresh: talkTo, adopt: adoptThisComputer });
-  return { ...BROWSER_ROSTER, talk, attempts: THIS_COMPUTER_ATTEMPTS };
-}
 
 const isOpen = (sessions: Sessions, hostId: string, session: object): boolean =>
   sessions
@@ -217,8 +195,7 @@ const isOpen = (sessions: Sessions, hostId: string, session: object): boolean =>
  * machine that keeps refusing this browser while it is settling is asked too, at most once a minute: a machine that
  * removed the browser still serves it the records up to that removal on the roster stream, and that refresh is how the
  * browser learns it was removed (design 10.3). A machine that has not learned the browser yet refuses the session.
- * `depsFor` picks each session's roster, or none to leave it alone: the desktop shell passes `desktopSessionDeps`, so its
- * loopback session to its own computer's host takes the app into that mesh.
+ * `depsFor` picks each session's roster, or none to leave it alone.
  */
 export function followRoster(
   sessions: Sessions = connectionStore,

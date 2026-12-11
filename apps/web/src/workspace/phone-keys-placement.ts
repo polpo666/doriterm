@@ -7,7 +7,6 @@ export interface KeysState {
   readonly held: boolean;
   readonly mouseOnly: boolean;
   readonly ended: boolean;
-  readonly dictating: boolean;
   readonly browsing: boolean;
   readonly offline: boolean;
   /** The arrow pad is open over the keys. */
@@ -25,18 +24,18 @@ export interface KeysPlacement {
 
 /** Where a phone terminal's keys and round button go in a given state. */
 export function keysPlacement(state: KeysState): KeysPlacement {
-  const { riding, held, mouseOnly, ended, dictating, browsing, offline, pad } = state;
+  const { riding, held, mouseOnly, ended, browsing, offline, pad } = state;
   // The packs panel takes the screen for a moment, so the bar stays under it as it does under the session menu: closing
   // the panel puts the person back on the terminal's keyboard.
-  const keysOpen = !ended && !dictating && !browsing && (riding || held);
+  const keysOpen = !ended && !browsing && (riding || held);
   // A touch phone's keys while its keyboard is down (#1526): the same panel as on the keyboard, under the terminal
   // (#2499), on the home inset and nothing else, as in the Herdr app: no tabs strip under it and no row of its own for a
   // round button (#2879). A mouse-only window opens its keys bar by hand instead.
-  const docked = keysOpen || mouseOnly || dictating || browsing || offline || ended ? null : "var(--safe-bottom)";
+  const docked = keysOpen || mouseOnly || browsing || offline || ended ? null : "var(--safe-bottom)";
   // The terminal's jump button stays clear of what floats over its bottom right: the round button (Read-only while
   // browsing, Show keys on a mouse-only window), or the arrow pad (#1555).
   const jumpClearance =
-    offline || ended || dictating
+    offline || ended
       ? null
       : keysOpen || docked !== null
         ? pad

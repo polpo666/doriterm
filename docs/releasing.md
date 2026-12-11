@@ -6,7 +6,7 @@ stays the source of truth: the mirror copies a published release into a private 
 
 ## What a tag does
 
-`release.yml` builds a `vX.Y.Z` tag into a draft, smoke-tests the draft on Linux, macOS and Windows, signs the draft's
+`release.yml` builds a `vX.Y.Z` tag into a draft, smoke-tests the host binaries on Linux and macOS, signs the draft's
 `SHA256SUMS.txt` (the `Sign the draft's checksums` job, in the `release-mirror-staging` environment, which attaches
 `SHA256SUMS.txt.sig` to the draft), publishes it, and then runs the `Mirror to get.doriterm.com` job. Publish waits for
 the sign job and refuses a draft without `SHA256SUMS.txt.sig`, so no release is ever public unsigned (#2297); install.sh
@@ -87,9 +87,7 @@ run refuses a version whose `https://staging.get.doriterm.com/core/<version>/man
 
 ## Staged rollout
 
-The pointer's `rollout` is the percentage of installs offered the version. The desktop app reads it as
-`stagingPercentage` in its feed, and electron-updater compares it with a random id it keeps in its own data folder; the
-host compares it with the id in `<state dir>/updater-id`. Neither id ever leaves the machine.
+The pointer's `rollout` is the percentage of hosts offered the version. Each host uses its local id in `<state dir>/updater-id` to decide whether the version is offered.
 
 ## Secrets
 

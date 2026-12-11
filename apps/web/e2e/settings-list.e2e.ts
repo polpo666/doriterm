@@ -55,7 +55,6 @@ for (const width of [390, 320]) {
       "Terminal",
       "Key bar",
       "Keybindings",
-      "Voice input",
       "Links",
       "Notifications",
       "Privacy",
@@ -104,8 +103,8 @@ test("a section opened from the list comes back to the list, which keeps every s
   await openSettingsSection(page, "Keybindings");
   await expect(page.getByRole("heading", { name: "Keybindings", level: 1 })).toBeVisible();
   await expect(page.locator("[data-settings-list]")).toHaveCount(0);
-  await openSettingsSection(page, "Voice input");
-  await expect(page.getByRole("heading", { name: "Voice input", level: 1 })).toBeVisible();
+  await openSettingsSection(page, "Key bar");
+  await expect(page.getByRole("heading", { name: "Key bar", level: 1 })).toBeVisible();
 });
 
 test("a section page's Back lines its chevron up with the title's left edge (#2914 review)", async ({ page }) => {

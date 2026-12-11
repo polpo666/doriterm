@@ -60,8 +60,8 @@ describe("this computer's pairing offer on the loopback gateway", () => {
     const code: unknown = Reflect.get(offer, "code");
     if (typeof code !== "string") throw new Error("no code");
     expect(code).toHaveLength(8);
-    expect(Reflect.get(offer, "opens")).toBe("desktop");
-    expect(String(Reflect.get(offer, "link")).startsWith("doriface://pair#")).toBe(true);
+    expect(Reflect.get(offer, "opens")).toBe("web");
+    expect(String(Reflect.get(offer, "link")).startsWith("https://app.doriterm.com/pair#")).toBe(true);
     expect(String(Reflect.get(offer, "phoneLink")).startsWith("https://app.doriterm.com/pair#")).toBe(true);
     expect(Reflect.get(offer, "slot")).toBe("unavailable");
     expect(Reflect.get(offer, "codeUsable")).toBe(false);

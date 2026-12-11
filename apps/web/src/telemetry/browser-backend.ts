@@ -45,11 +45,10 @@ export function browserTelemetryBackend(options: BrowserTelemetryOptions): Brows
   let timer: ReturnType<typeof setTimeout> | undefined;
   return {
     client,
-    desktop: false,
     initial: client.status(),
     status: async () => client.status(),
-    setPreferences: async (preferences) => ({ status: client.updatePreferences(preferences) }),
-    forget: async () => ({ result: await client.forget(), hostForgotten: false }),
+    setPreferences: async (preferences) => client.updatePreferences(preferences),
+    forget: () => client.forget(),
     async track(eventName, attributes) {
       if (client.track(eventName, attributes).kind !== "queued") return false;
       timer ??= setTimeout(() => {

@@ -1,13 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-  DEFAULT_TARGETS,
-  LinkTargetStore,
-  linkKind,
-  reviveTargets,
-  targetLabel,
-  targetsFor,
-  usableTarget,
-} from "./link-targets.ts";
+import { DEFAULT_TARGETS, LinkTargetStore, linkKind, reviveTargets, targetLabel } from "./link-targets.ts";
 
 const memory = () => {
   const items = new Map<string, string>();
@@ -37,12 +29,6 @@ test("a stored choice is kept only when it is a known target; anything else read
   });
 });
 
-test("a web link opens in a browser pane by default where panes exist, and in a new tab where they do not (#3201)", () => {
-  expect(DEFAULT_TARGETS.web).toBe("pane");
-  expect(usableTarget("web", DEFAULT_TARGETS.web, true)).toBe("pane");
-  expect(usableTarget("web", DEFAULT_TARGETS.web, false)).toBe("open");
-});
-
 test("a stored choice stays as it was chosen; only the default moved (#3201)", () => {
   const storage = memory();
   storage.setItem("link-targets", JSON.stringify({ web: "open", email: "open", file: "open" }));
@@ -68,17 +54,7 @@ test("a choice is saved for the next load and every reader is told once", () => 
 });
 
 test("Open is named for where it goes: the system's browser in the desktop app, a new tab in a browser", () => {
-  expect(targetLabel("web", "open", true)).toBe("System browser");
-  expect(targetLabel("web", "open", false)).toBe("New tab");
-  expect(targetLabel("email", "open", false)).toBe("Mail app");
-  expect(targetLabel("email", "copy", false)).toBe("Copy address");
-});
-
-test("a browser pane is offered only for web links and only where panes exist; a stored pane choice elsewhere opens", () => {
-  expect(targetsFor("web", true)).toEqual(["open", "pane", "ask", "copy"]);
-  expect(targetsFor("web", false)).toEqual(["open", "ask", "copy"]);
-  expect(targetsFor("file", true)).toEqual(["open", "ask", "copy"]);
-  expect(usableTarget("web", "pane", false)).toBe("open");
-  expect(usableTarget("web", "pane", true)).toBe("pane");
-  expect(targetLabel("file", "open", false)).toBe("Viewer pane");
+  expect(targetLabel("web", "open")).toBe("New tab");
+  expect(targetLabel("email", "open")).toBe("Mail app");
+  expect(targetLabel("email", "copy")).toBe("Copy address");
 });

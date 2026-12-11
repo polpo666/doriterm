@@ -2,8 +2,7 @@ import type { HostInfo, MachineView } from "@doriface/protocol";
 import { describe, expect, test } from "bun:test";
 import type { MachineEntry } from "../workspace/machines.ts";
 import type { ListedSpace } from "../workspace/model.ts";
-import { pairedDeviceOf } from "../desktop/pair-bridge.ts";
-import { deviceRows, machineRows, machineStateOf, reachableMachines } from "./devices-model.ts";
+import { machineRows, machineStateOf, reachableMachines } from "./devices-model.ts";
 import { COUNTING, machineCounts } from "./machine-counts.ts";
 
 const NOW = Date.UTC(2026, 10, 30, 12);
@@ -139,47 +138,4 @@ test("a Windows mesh line, quoted with .exe, reads via relay like the others", (
     NOW,
   );
   expect(row?.subline).toBe("via relay · hc 0.1.22");
-});
-
-test("paired devices show what they run in, what they may do and whether they are on now; a phone says when it paired, a browser its origin", () => {
-  const rows = deviceRows(
-    [
-      {
-        id: "a1b2",
-        name: "iPhone",
-        pairedAt: new Date(NOW - 3 * 24 * HOUR).toISOString(),
-        client: "Safari",
-        online: true,
-        access: "control",
-      },
-      {
-        id: "e5f6",
-        name: "Browser",
-        pairedAt: new Date(NOW).toISOString(),
-        client: "Chrome",
-        origin: "app.doriterm.com",
-        online: false,
-        access: "read",
-      },
-      { id: "c3d4", name: "Tablet", pairedAt: "not a date" },
-      ...[
-        pairedDeviceOf({
-          id: "g7h8",
-          name: "Pad",
-          pairedAt: new Date(NOW - 24 * HOUR).toISOString(),
-          client: "",
-          origin: "",
-        }),
-      ].filter((d) => d !== undefined),
-    ],
-    NOW,
-  );
-  expect(rows.map((row) => [row.subline, row.detail, row.state, row.browser])).toEqual([
-    ["Safari · paired 3 days ago", "Can type into lanes", "online", false],
-    ["app.doriterm.com · Chrome", "Read only", "idle", true],
-    // A host that does not say whether it is on never reads as idle.
-    ["c3d4", "", "paired", false],
-    // An empty client or origin from the host is absent, never a blank before the separator.
-    ["g7h8 · paired 1 day ago", "", "paired", false],
-  ]);
 });

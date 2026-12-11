@@ -9,7 +9,7 @@ import { useShown } from "./use-shown.ts";
 export interface SplitFocusViewProps {
   /** The two panes shown, in the tab's order. */
   readonly pair: readonly [Session, Session];
-  /** The pane in focus: its half takes the keys bar, dictation and the keyboard. */
+  /** The pane in focus: its half takes the keys bar and keyboard. */
   readonly focused: string;
   /** Where this device keeps the split's ratio: the tab, as its panes name it. */
   readonly ratioKey: string;

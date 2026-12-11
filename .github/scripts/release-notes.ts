@@ -22,18 +22,7 @@ interface Download {
 }
 
 const has = (name: string, ...parts: readonly string[]): boolean => parts.every((part) => name.includes(part));
-const isArm = (name: string): boolean => name.includes("arm64") || name.includes("aarch64");
-
 const DOWNLOADS: readonly Download[] = [
-  {
-    label: "macOS, Apple silicon",
-    matches: (name) => isArm(name) && (name.endsWith(".dmg") || name.endsWith("-mac.zip")),
-  },
-  { label: "macOS, Intel", matches: (name) => !isArm(name) && (name.endsWith(".dmg") || name.endsWith("-mac.zip")) },
-  { label: "Windows x64", matches: (name) => !isArm(name) && name.endsWith(".exe") },
-  { label: "Windows arm64", matches: (name) => isArm(name) && name.endsWith(".exe") },
-  { label: "Linux x64", matches: (name) => !isArm(name) && (name.endsWith(".AppImage") || name.endsWith(".deb")) },
-  { label: "Linux arm64", matches: (name) => isArm(name) && (name.endsWith(".AppImage") || name.endsWith(".deb")) },
   { label: "Web client and PWA (static files)", matches: (name) => has(name, "-web-") && name.endsWith(".zip") },
   { label: "Render bench against the last release (#670)", matches: (name) => has(name, "-render-bench.") },
   {
@@ -100,11 +89,7 @@ function downloads(assets: readonly string[]): string {
   );
 }
 
-const SIGNING = `## Code signing
-
-- **macOS:** signed with a Developer ID certificate and notarized by Apple, and the dmg is stapled, so it opens without a Gatekeeper warning.
-- **Windows:** check **Settings > System > About > System type**: choose \`x64-setup.exe\` for Intel or AMD (x64), or \`arm64-setup.exe\` for Windows on ARM (arm64). The arm64 setup requires ARM64 Windows; the x64 setup also works on Windows on ARM through x64 emulation, but prefer the native arm64 setup there. Not code signed yet, so SmartScreen warns about an unknown publisher. Choose **More info**, then **Run anyway**.
-- **Linux:** make the AppImage executable (\`chmod +x\`) and run it, or install the deb with \`sudo apt install ./<file>.deb\`.`;
+const SIGNING = "The macOS host binaries are signed with a Developer ID certificate and notarized by Apple.";
 
 const USAGE =
   "usage: bun .github/scripts/release-notes.ts <version> <assets dir>\n" +

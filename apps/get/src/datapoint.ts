@@ -5,7 +5,7 @@ export type Source = "r2" | "cache" | "github";
 
 /**
  * One counted request: these nine fields and nothing else (#1969). The writer takes the event, never the request, so no
- * address, user agent, cookie or header (electron-updater's per-install `x-user-staging-id` included) can reach the
+ * address, user agent, cookie or header (including per-install identifiers) can reach the
  * dataset; `requestFacts` is the only reader of the request, and it reads the two values below.
  */
 export interface DownloadEvent {

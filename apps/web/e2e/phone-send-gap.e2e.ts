@@ -15,24 +15,14 @@ const field = (page: Page) => page.getByLabel("Type into the terminal");
 const pill = (page: Page) => page.getByRole("group", { name: "Input card", exact: true }).locator("div").nth(1);
 
 /**
- * The slim card holds the mic and Send inline at the end of the field's line: the space between the mic and Send, how
+ * The slim card holds Send inline at the end of the field's line. Measure how
  * far Send's bottom sits from the field's (it rides the last line as the field grows), and Send's size, in CSS px.
  */
-async function measure(
-  page: Page,
-): Promise<{ micGap: number; lift: number; send: { width: number; height: number }; field: number }> {
+async function measure(page: Page): Promise<{ lift: number; send: { width: number; height: number }; field: number }> {
   await atRest(page);
-  const [box, send, mic] = await Promise.all([
-    field(page).boundingBox(),
-    key(page, "Send").boundingBox(),
-    page
-      .getByRole("group", { name: "Input card", exact: true })
-      .getByRole("button", { name: /^Dictat/ })
-      .boundingBox(),
-  ]);
-  if (box === null || send === null || mic === null) throw new Error("the field, the mic or Send is not laid out");
+  const [box, send] = await Promise.all([field(page).boundingBox(), key(page, "Send").boundingBox()]);
+  if (box === null || send === null) throw new Error("the field or Send is not laid out");
   return {
-    micGap: Math.round(send.x - (mic.x + mic.width)),
     lift: Math.round(box.y + box.height - (send.y + send.height)),
     send: { width: send.width, height: send.height },
     field: box.height,
@@ -40,9 +30,7 @@ async function measure(
 }
 
 for (const theme of ["day", "night"] as const) {
-  test(`Send keeps the phone chrome's 0.5rem gap from the mic, idle and grown, in the ${theme} theme (#1506)`, async ({
-    page,
-  }, info) => {
+  test(`Send follows the last line at its full size, in the ${theme} theme (#1506)`, async ({ page }, info) => {
     await page.emulateMedia({ colorScheme: theme === "day" ? "light" : "dark" });
     await page.addInitScript((chosen) => {
       localStorage.setItem("doriface.appearance", JSON.stringify({ theme: chosen, custom: [] }));
@@ -54,9 +42,6 @@ for (const theme of ["day", "night"] as const) {
     await expect(field(page)).toBeVisible();
     await expect.poll(async () => (await field(page).boundingBox())?.height).toBe(44);
     const idle = await measure(page);
-    // 0.5rem: what the phone chrome leaves between two pressable controls. Asserted as that exact number, so a tighter or
-    // a looser pair, or a shrunk button, fails here.
-    expect(idle.micGap).toBe(8);
     expect(idle.lift).toBe(0);
     expect(idle.send).toEqual({ width: 44, height: 44 });
     const shot = async (state: string): Promise<void> => {
@@ -83,7 +68,6 @@ for (const theme of ["day", "night"] as const) {
     await page.keyboard.type("echo one two three four five six seven eight nine ten eleven twelve thirteen");
     await expect.poll(async () => (await field(page).boundingBox())?.height ?? 0).toBeGreaterThan(44);
     const grown = await measure(page);
-    expect(grown.micGap).toBe(8);
     expect(grown.lift).toBe(0);
     expect(grown.send).toEqual({ width: 44, height: 44 });
     await shot("grown");

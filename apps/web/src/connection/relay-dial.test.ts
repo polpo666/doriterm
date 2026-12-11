@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import { connect } from "./connect.ts";
-import { installShellForwarder } from "./direct-forward.test-support.ts";
 import { DEFAULT_SETTINGS } from "./settings.ts";
 import { SuitePins } from "./suite-pins.ts";
 import { memoryStore } from "../storage/idb.ts";
@@ -68,33 +67,6 @@ test("a connect the caller abandons rejects at once and closes the relay socket 
 
 // Only the desktop shell races a direct leg first (#1381 §8); a browser goes to the relay at once. The direct path is
 // off (#2070): the leg is tested with the switch on for this test alone.
-test("in the desktop shell with the direct path on, an attempt abandoned during the direct leg does not dial the relay at all", async () => {
-  const shell = installShellForwarder();
-  const cancelled = new AbortController();
-  const lan = neverAnswers({ open: () => cancelled.abort(new Error("the person changed the settings")) });
-  let relayDials = 0;
-  const relay = neverAnswers({
-    open: () => {
-      relayDials += 1;
-    },
-  });
-  try {
-    const outcome = await Promise.race([
-      connect(settings(relay.port, lan.port), cancelled.signal, deps, { directPath: true }).then(
-        () => "opened",
-        (caught: unknown) => caught,
-      ),
-      Bun.sleep(2_000).then(() => "still dialing"),
-    ]);
-    expect(String(outcome)).toContain("the person changed the settings");
-    expect(relayDials).toBe(0);
-  } finally {
-    shell.restore();
-    lan.stop();
-    relay.stop();
-  }
-});
-
 test("an attempt deadline fails inside itself, and closes the relay socket it was dialing", async () => {
   const closed = Promise.withResolvers<void>();
   const relay = neverAnswers({ close: () => closed.resolve() });

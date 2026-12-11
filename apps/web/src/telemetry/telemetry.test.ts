@@ -171,7 +171,7 @@ describe("OTLP delivery, opt-out queue deletion, and /v1/forget through the shar
     const installId = storage.data.get(TELEMETRY_INSTALL_ID_KEY);
 
     const answer = await store.forget();
-    expect(answer.result).toMatchObject({ kind: "forgotten", remoteScheduled: true, deadlineDays: 30 });
+    expect(answer).toMatchObject({ kind: "forgotten", remoteScheduled: true, deadlineDays: 30 });
     const forget = collector.requests.find((request) => request.path === "/v1/forget");
     expect(JSON.parse(forget?.body ?? "{}")).toEqual({ install_id: installId });
     expect(storage.data.has(TELEMETRY_INSTALL_ID_KEY)).toBe(false);
@@ -181,7 +181,7 @@ describe("OTLP delivery, opt-out queue deletion, and /v1/forget through the shar
   test("forget without an install_id clears local state and sends nothing", async () => {
     const { collector, store } = setup();
     const answer = await store.forget();
-    expect(answer.result).toMatchObject({ kind: "forgotten", hadInstallId: false, remoteScheduled: false });
+    expect(answer).toMatchObject({ kind: "forgotten", hadInstallId: false, remoteScheduled: false });
     expect(collector.requests).toEqual([]);
   });
 });

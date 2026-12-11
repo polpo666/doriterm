@@ -1,4 +1,4 @@
-import type { DeviceRow, MachineRoute, MachineRow } from "./devices-model.ts";
+import type { MachineRoute, MachineRow } from "./devices-model.ts";
 import type { LinkPath } from "./map-layout.ts";
 
 /** How the map draws a link, from its node's state: the legend names exactly these. */
@@ -33,9 +33,6 @@ export const machineTone = (row: MachineRow): LinkTone => {
   }
 };
 
-/** A phone or browser holding a session now is in use; one that is idle, or whose host does not say, stands by. */
-export const deviceTone = (row: DeviceRow): LinkTone => (row.state === "online" ? "in-use" : "standby");
-
 /** What the map draws for one node's link now. */
 export interface LinkState {
   readonly tone: LinkTone;
@@ -58,26 +55,14 @@ export interface MapItem {
 export const pathOf = (route: MachineRoute): LinkPath =>
   route === "local" ? "local" : route === "relay" ? "relay" : "direct";
 
-/** A paired device's id on the map, kept apart from machine ids, which come from another namespace. */
-export const deviceKey = (id: string): string => `device:${id}`;
-
-export function mapItems(machines: readonly MachineRow[], devices: readonly DeviceRow[]): MapItem[] {
-  return [
-    ...machines.map((row) => ({
-      id: row.id,
-      name: row.name,
-      tone: machineTone(row),
-      path: pathOf(row.route),
-      terminals: row.state === "connected" ? (row.terminals ?? 0) : 0,
-    })),
-    ...devices.map((row) => ({
-      id: deviceKey(row.id),
-      name: row.name,
-      tone: deviceTone(row),
-      path: "relay" as const,
-      terminals: 0,
-    })),
-  ];
+export function mapItems(machines: readonly MachineRow[]): MapItem[] {
+  return machines.map((row) => ({
+    id: row.id,
+    name: row.name,
+    tone: machineTone(row),
+    path: pathOf(row.route),
+    terminals: row.state === "connected" ? (row.terminals ?? 0) : 0,
+  }));
 }
 
 const LIVE: ReadonlySet<LinkTone> = new Set(["in-use", "standby"]);

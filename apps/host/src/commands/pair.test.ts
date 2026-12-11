@@ -28,14 +28,12 @@ const withStateDir = async (name: string, run: (dir: string) => Promise<void>): 
 };
 
 describe("doriface-host pair", () => {
-  test("prints the desktop app's deep link by default, never the web app's origin", async () => {
+  test("prints the hosted browser pairing page by default", async () => {
     await withStateDir("dh-pair-", async (dir) => {
       let text = "";
       await pairCommand(["--no-qr", "--state-dir", dir], (chunk) => void (text += chunk));
-      expect(text).not.toContain("https://app.doriterm.com");
-      expect(text.split("\n").filter((line) => line.startsWith("http"))).toEqual([]);
-      expect(text).toContain("Doriterm desktop app");
-      const link = linkOf(text, "doriface://pair#");
+      expect(text).toContain("Open this link in a browser");
+      const link = linkOf(text, "https://app.doriterm.com/pair#");
       expect([...fragmentOf(link).keys()]).toEqual(["h", "k", "s", "p", "r"]);
       const offer = new PairingStore(dir).read();
       if (offer === undefined) throw new Error("pair printed a link but stored no offer");
@@ -44,7 +42,7 @@ describe("doriface-host pair", () => {
     });
   });
 
-  test("the QR code is the hosted web app's /pair page for a phone, while the printed link stays the deep link", async () => {
+  test("the QR code and printed link open the same pairing page", async () => {
     await withStateDir("dh-pair-qr-", async (dir) => {
       let text = "";
       await pairCommand(["--state-dir", dir], (chunk) => void (text += chunk));
@@ -60,7 +58,7 @@ describe("doriface-host pair", () => {
         relayUrl: DEFAULT_RELAY_URL,
       });
       expect(text).toContain(renderUnicodeCompact(phone, { ecc: "L", border: 2 }));
-      expect(new URL(linkOf(text, "doriface://pair#")).hash).toBe(new URL(phone).hash);
+      expect(new URL(linkOf(text, "https://app.doriterm.com/pair#")).hash).toBe(new URL(phone).hash);
     });
   });
 
@@ -73,7 +71,6 @@ describe("doriface-host pair", () => {
       const link = linkOf(text, "https://web.example/pair#");
       expect([...fragmentOf(link).keys()]).toEqual(["h", "k", "s", "p", "r"]);
       expect(text).not.toContain("doriface://pair#");
-      expect(text).not.toContain("https://app.doriterm.com");
       expect(text).toContain("browser");
     });
   });
@@ -94,7 +91,6 @@ describe("doriface-host mesh pair", () => {
       } finally {
         control.stop();
       }
-      expect(text).not.toContain("https://app.doriterm.com");
       const link = linkOf(text, "doriface://pair#");
       const fragment = fragmentOf(link);
       expect([...fragment.keys()]).toEqual(["h", "k", "s", "p", "r", "m"]);
@@ -121,7 +117,6 @@ describe("doriface-host mesh pair", () => {
       const link = linkOf(text, "https://web.example/pair#");
       expect(fragmentOf(link).get("m")).toBe("1");
       expect(text).not.toContain("doriface://pair#");
-      expect(text).not.toContain("https://app.doriterm.com");
     });
   });
 });
@@ -162,7 +157,7 @@ describe("doriface-host pair --wait-host", () => {
         control?.stop();
       }
       expect(control).toBeDefined();
-      const link = linkOf(text, "doriface://pair#");
+      const link = linkOf(text, "https://app.doriterm.com/pair#");
       expect(fragmentOf(link).get("p")).toBe(base64urlEncode(offer.linkSecret));
     });
   });

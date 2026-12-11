@@ -182,7 +182,7 @@ test("a file named like test support but not a test helper is still user-facing"
 
 test("a release pull request that moves Unreleased into a new version section passes", async () => {
   const { dir, base } = await repo({
-    "apps/desktop/package.json": '{ "version": "1.1.0" }\n',
+    "package.json": '{ "version": "1.1.0" }\n',
     "CHANGELOG.md": BASE_CHANGELOG.replace(
       "## Unreleased\n\n### Terminals\n\n- Already there. (#1)\n",
       "## Unreleased\n\n## v1.1.0 - 2026-11-06\n\n### Terminals\n\n- Already there. (#1)\n",
@@ -201,7 +201,7 @@ test("an empty release heading does not stand in for an Unreleased line", async 
   expect(result.out).toContain("v9.9.9");
 });
 
-test("a release section whose version apps/desktop/package.json does not set is not a release", async () => {
+test("a release section whose version package.json does not set is not a release", async () => {
   const { dir, base } = await repo({
     "apps/web/src/app.ts": "export const a = 1;\n",
     "CHANGELOG.md": BASE_CHANGELOG.replace(
@@ -211,12 +211,12 @@ test("a release section whose version apps/desktop/package.json does not set is 
   });
   const result = await check(dir, base);
   expect(result.code).toBe(1);
-  expect(result.out).toContain("apps/desktop/package.json");
+  expect(result.out).toContain("package.json");
 });
 
 test("a release section that leaves Unreleased as it was is not a release", async () => {
   const { dir, base } = await repo({
-    "apps/desktop/package.json": '{ "version": "1.1.0" }\n',
+    "package.json": '{ "version": "1.1.0" }\n',
     "apps/web/src/app.ts": "export const a = 1;\n",
     "CHANGELOG.md": BASE_CHANGELOG.replace("## v1.0.0\n", "## v1.1.0\n\n- Written here instead. (#2)\n\n## v1.0.0\n"),
   });
@@ -266,9 +266,9 @@ test("a fragment that is not named <pr-number>.md or a lowercase branch slug fai
 
 test("a release pull request that writes the fragments into its section and deletes them passes", async () => {
   const { dir, base } = await repo(
-    { "apps/desktop/package.json": '{ "version": "1.1.0" }\n', "CHANGELOG.md": RELEASED },
+    { "package.json": '{ "version": "1.1.0" }\n', "CHANGELOG.md": RELEASED },
     {
-      atBase: { "apps/desktop/package.json": '{ "version": "1.0.0" }\n', "changes/unreleased/3.md": FRAGMENT_3 },
+      atBase: { "package.json": '{ "version": "1.0.0" }\n', "changes/unreleased/3.md": FRAGMENT_3 },
       remove: ["changes/unreleased/3.md"],
     },
   );
@@ -277,8 +277,8 @@ test("a release pull request that writes the fragments into its section and dele
 
 test("a release pull request that leaves fragments behind is not a release", async () => {
   const { dir, base } = await repo(
-    { "apps/desktop/package.json": '{ "version": "1.1.0" }\n', "CHANGELOG.md": RELEASED },
-    { atBase: { "apps/desktop/package.json": '{ "version": "1.0.0" }\n', "changes/unreleased/3.md": FRAGMENT_3 } },
+    { "package.json": '{ "version": "1.1.0" }\n', "CHANGELOG.md": RELEASED },
+    { atBase: { "package.json": '{ "version": "1.0.0" }\n', "changes/unreleased/3.md": FRAGMENT_3 } },
   );
   const result = await check(dir, base);
   expect(result.code).toBe(1);
@@ -304,12 +304,12 @@ test("a hand-made release section is refused even when a fragment or the label c
 test("a release pull request that adds its own fragment leaves it behind, so it is not a release (#1270)", async () => {
   const { dir, base } = await repo(
     {
-      "apps/desktop/package.json": '{ "version": "1.1.0" }\n',
+      "package.json": '{ "version": "1.1.0" }\n',
       "CHANGELOG.md": RELEASED,
       "changes/unreleased/4.md": FRAGMENT,
     },
     {
-      atBase: { "apps/desktop/package.json": '{ "version": "1.0.0" }\n', "changes/unreleased/3.md": FRAGMENT_3 },
+      atBase: { "package.json": '{ "version": "1.0.0" }\n', "changes/unreleased/3.md": FRAGMENT_3 },
       remove: ["changes/unreleased/3.md"],
     },
   );
@@ -320,13 +320,13 @@ test("a release pull request that adds its own fragment leaves it behind, so it 
 
 const BACKFILLED = (changelog: string): string => `${changelog}\n## v0.9.0\n\n- Backfilled. (#4)\n`;
 
-const AT_1_0_0 = { "apps/desktop/package.json": '{ "version": "1.0.0" }\n' };
+const AT_1_0_0 = { "package.json": '{ "version": "1.0.0" }\n' };
 
 test("a section for a version older than the base's is a backfill, not a release, so it passes beside one (#1194)", async () => {
   const [docsOnly, withRelease] = await Promise.all([
     repo({ "CHANGELOG.md": BACKFILLED(BASE_CHANGELOG) }, { atBase: AT_1_0_0 }),
     repo(
-      { "apps/desktop/package.json": '{ "version": "1.1.0" }\n', "CHANGELOG.md": BACKFILLED(RELEASED) },
+      { "package.json": '{ "version": "1.1.0" }\n', "CHANGELOG.md": BACKFILLED(RELEASED) },
       { atBase: { ...AT_1_0_0, "changes/unreleased/3.md": FRAGMENT_3 }, remove: ["changes/unreleased/3.md"] },
     ),
   ]);
@@ -354,14 +354,14 @@ test("a backfill is no changelog line for a user-facing change, and an empty one
 test("a pull request that adds two release sections is refused for the one it does not set (#1194)", async () => {
   const { dir, base } = await repo(
     {
-      "apps/desktop/package.json": '{ "version": "1.2.0" }\n',
+      "package.json": '{ "version": "1.2.0" }\n',
       "CHANGELOG.md": RELEASED.replace(
         "## v1.1.0 - 2026-11-08\n",
         "## v1.2.0\n\n- Two. (#5)\n\n## v1.1.0 - 2026-11-08\n",
       ),
     },
     {
-      atBase: { "apps/desktop/package.json": '{ "version": "1.0.0" }\n', "changes/unreleased/3.md": FRAGMENT_3 },
+      atBase: { "package.json": '{ "version": "1.0.0" }\n', "changes/unreleased/3.md": FRAGMENT_3 },
       remove: ["changes/unreleased/3.md"],
     },
   );
@@ -374,13 +374,13 @@ test("a release section must hold every line Unreleased gave up, not just one of
   const twoLines = BASE_CHANGELOG.replace("- Already there. (#1)\n", "- Already there. (#1)\n- Also there. (#3)\n");
   const { dir, base } = await repo(
     {
-      "apps/desktop/package.json": '{ "version": "1.1.0" }\n',
+      "package.json": '{ "version": "1.1.0" }\n',
       "CHANGELOG.md": BASE_CHANGELOG.replace(
         "## Unreleased\n\n### Terminals\n\n- Already there. (#1)\n",
         "## Unreleased\n\n## v1.1.0 - 2026-11-06\n\n### Terminals\n\n- Already there. (#1)\n",
       ),
     },
-    { atBase: { "apps/desktop/package.json": '{ "version": "1.0.0" }\n', "CHANGELOG.md": twoLines } },
+    { atBase: { "package.json": '{ "version": "1.0.0" }\n', "CHANGELOG.md": twoLines } },
   );
   const result = await check(dir, base);
   expect(result.code).toBe(1);

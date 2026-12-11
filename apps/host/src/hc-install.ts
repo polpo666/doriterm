@@ -3,7 +3,7 @@
  * signed (hc-release.ts), never older than the floor or the herdr-core already installed, a download whose sha256 must
  * match the signed one, herdr's codesign on a Mac, a `--version` run of the new binary, then a user-level install (an
  * existing one is swapped with `herdr-core update --from <verified file>`, so its terminals keep running). Every core
- * update goes through here (hc-keep-current.ts included). Node APIs only: the Electron main process runs it too.
+ * update goes through here (hc-keep-current.ts included).
  */
 import { createHash } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, linkSync, symlinkSync } from "node:fs";

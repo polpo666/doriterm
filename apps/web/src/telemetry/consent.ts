@@ -6,25 +6,12 @@ import {
   type TelemetryStatus,
 } from "@doriface/telemetry";
 
-export type HostSyncStatus =
-  | { readonly state: "idle" }
-  | { readonly state: "synced" }
-  | { readonly state: "unavailable"; readonly reason: string };
-
-export interface TelemetryForgetAnswer {
-  readonly result: ClientForgetResult;
-  readonly hostForgotten: boolean;
-}
-
-/** One SDK client behind this surface: in the page on Web/Mobile, in the main process on Desktop. */
+/** The telemetry client for this page. */
 export interface TelemetryBackend {
-  readonly desktop: boolean;
   readonly initial: TelemetryStatus;
   status(): Promise<TelemetryStatus>;
-  setPreferences(
-    preferences: TelemetryPreferences,
-  ): Promise<{ readonly status: TelemetryStatus; readonly hostSync?: HostSyncStatus }>;
-  forget(): Promise<TelemetryForgetAnswer>;
+  setPreferences(preferences: TelemetryPreferences): Promise<TelemetryStatus>;
+  forget(): Promise<ClientForgetResult>;
   /** Settles true once the client queued the event; false when consent, a gate or the schema kept it out. */
   track(eventName: string, attributes: TelemetryAttributes): Promise<boolean>;
 }
@@ -46,17 +33,15 @@ export const DISABLED_TELEMETRY_STATUS: TelemetryStatus = {
 
 export interface TelemetryConsentSnapshot {
   readonly status: TelemetryStatus;
-  readonly hostSync: HostSyncStatus;
   readonly usageOn: boolean;
   readonly crashOn: boolean;
   readonly showFirstRunConsent: boolean;
 }
 
-function snapshotOf(status: TelemetryStatus, hostSync: HostSyncStatus): TelemetryConsentSnapshot {
+function snapshotOf(status: TelemetryStatus): TelemetryConsentSnapshot {
   const accepted = status.consent === "accepted";
   return {
     status,
-    hostSync,
     usageOn: accepted && status.analyticsEnabled && !status.envDisabled,
     crashOn: accepted && status.crashReportingEnabled && !status.sentryEnvDisabled,
     showFirstRunConsent:
@@ -72,15 +57,11 @@ export class TelemetryConsentStore {
 
   constructor(backend: TelemetryBackend) {
     this.#backend = backend;
-    this.#snapshot = snapshotOf(backend.initial, { state: "idle" });
+    this.#snapshot = snapshotOf(backend.initial);
   }
 
   get snapshot(): TelemetryConsentSnapshot {
     return this.#snapshot;
-  }
-
-  get desktop(): boolean {
-    return this.#backend.desktop;
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -89,7 +70,7 @@ export class TelemetryConsentStore {
   };
 
   async refresh(): Promise<void> {
-    this.#publish(await this.#backend.status(), this.#snapshot.hostSync);
+    this.#publish(await this.#backend.status());
   }
 
   async choose(choice: { readonly usageAnalytics: boolean; readonly crashReporting: boolean }): Promise<void> {
@@ -99,7 +80,7 @@ export class TelemetryConsentStore {
       crashReportingEnabled: choice.crashReporting,
       updatedAt: new Date().toISOString(),
     });
-    this.#publish(answer.status, answer.hostSync ?? this.#snapshot.hostSync);
+    this.#publish(answer);
   }
 
   setUsageAnalytics(on: boolean): Promise<void> {
@@ -114,7 +95,7 @@ export class TelemetryConsentStore {
     return this.choose({ usageAnalytics: false, crashReporting: false });
   }
 
-  async forget(): Promise<TelemetryForgetAnswer> {
+  async forget(): Promise<ClientForgetResult> {
     const answer = await this.#backend.forget();
     await this.refresh();
     return answer;
@@ -124,8 +105,8 @@ export class TelemetryConsentStore {
     return this.#backend.track(eventName, attributes);
   }
 
-  #publish(status: TelemetryStatus, hostSync: HostSyncStatus): void {
-    this.#snapshot = snapshotOf(status, hostSync);
+  #publish(status: TelemetryStatus): void {
+    this.#snapshot = snapshotOf(status);
     for (const listener of this.#listeners) listener();
   }
 }

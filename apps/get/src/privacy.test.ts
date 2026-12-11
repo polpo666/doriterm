@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { recordDownload } from "./datapoint.ts";
 import { route } from "./index.ts";
-import { harness, macFeed, mirror, point } from "./testing/fakes.ts";
+import { harness, mirror, point } from "./testing/fakes.ts";
 
 test("the datapoint writer emits exactly the nine fields of #1969 and nothing else", () => {
   const h = harness();
@@ -29,17 +29,13 @@ test("the datapoint writer emits exactly the nine fields of #1969 and nothing el
 
 test("serving a counted request reads only the Range, If-Range and User-Agent headers, never an install id or cookie", async () => {
   const h = harness();
-  mirror(h.bucket, "0.1.17", { "latest-mac.yml": macFeed("0.1.17"), "Doriterm-0.1.17-arm64.dmg": "dmg" });
+  mirror(h.bucket, "0.1.17", { "doriface-host-mac-arm64": "host" });
   point(h.bucket, "stable", { version: "0.1.17" });
   const read = new Set<string>();
-  const paths = [
-    "/desktop/stable/latest-mac.yml",
-    "/desktop/stable/0.1.17/Doriterm-0.1.17-arm64.dmg",
-    "/dl/mac-arm64.dmg",
-  ];
+  const paths = ["/v/0.1.17/doriface-host-mac-arm64"];
   const requests = paths.map((path) => {
     const headers = new Headers({
-      "User-Agent": "electron-builder",
+      "User-Agent": "private-test-agent",
       "x-user-staging-id": "1b4b5c3e-uuid",
       Cookie: "session=secret",
       "CF-Connecting-IP": "203.0.113.9",
@@ -62,6 +58,7 @@ test("serving a counted request reads only the Range, If-Range and User-Agent he
   await Promise.all(requests.map((request) => route(request, h.ctx)));
   expect([...read].toSorted()).toEqual(["get:if-range", "get:range", "get:user-agent"]);
   const stored = JSON.stringify(h.points);
-  for (const secret of ["1b4b5c3e", "secret", "203.0.113.9", "electron-builder"]) expect(stored).not.toContain(secret);
-  expect(h.points.length).toBe(2);
+  for (const secret of ["1b4b5c3e", "secret", "203.0.113.9", "private-test-agent"])
+    expect(stored).not.toContain(secret);
+  expect(h.points.length).toBe(1);
 });

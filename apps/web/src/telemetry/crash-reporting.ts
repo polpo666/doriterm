@@ -6,15 +6,14 @@ import {
   type SentryBuild,
   type SentrySurface,
 } from "@doriface/sentry";
-import { isRecord, type TelemetryEnv, type TelemetryStatus } from "@doriface/telemetry";
+import type { TelemetryEnv, TelemetryStatus } from "@doriface/telemetry";
 import { isNativeShell } from "../native/shell.ts";
 import { setCrashSink } from "./crash-sink.ts";
 
 type BuildEnv = Readonly<Record<string, unknown>>;
 
-/** Which app this page runs in: the desktop app's window, the iOS or Android app, or a browser. */
-export function crashSurface(scope: object = globalThis): SentrySurface {
-  if (isRecord(Reflect.get(scope, "doriface"))) return "desktop-renderer";
+/** Which app this page runs in: the iOS or Android app, or a browser. */
+export function crashSurface(): SentrySurface {
   if (isNativeShell()) {
     const platform = Capacitor.getPlatform();
     if (platform === "ios") return "mobile-ios";

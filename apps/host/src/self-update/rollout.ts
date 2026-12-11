@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * This host's place in a staged rollout (#1969), as electron-updater's isStagingMatch does for the desktop app: a random
+ * This host's place in a staged rollout (#1969): a random
  * id written once to <state dir>/updater-id and kept, hashed to a number from 0 to 100, offered a version when that number
  * is below its rollout. The id never leaves the machine.
  */

@@ -38,7 +38,6 @@ export interface Machines {
    */
   readonly openFile: (path: string, on: string | null, line?: number) => void;
   /** Opens a web page of a machine (null: this one) in a browser pane (desktop app), or shows the pane already on it. */
-  readonly openUrl: (url: string, on: string | null) => void;
   /**
    * The added machines as the page shows them: as machine.list last said (state, `why`, since when), except a machine
    * whose line hc is redialing, which reads reconnecting for `OFFLINE_GRACE_MS` (#904).
@@ -69,7 +68,6 @@ export const MachinesContext = createContext<Machines>({
   openConnect: () => {},
   openDevices: () => {},
   openFile: () => {},
-  openUrl: () => {},
   views: [],
   retry: async () => {},
   remove: async () => {},

@@ -10,11 +10,10 @@ const WORDS: Readonly<Record<MemberEntry["state"]["phase"], string>> = {
   open: "Connected",
   connecting: "Connecting",
   unconfigured: "Not set up",
-  "host-failed": "Did not start",
   failed: "Offline",
 };
 
-const PROBLEMS = new Set(["failed", "host-failed"]);
+const PROBLEMS = new Set(["failed"]);
 
 /**
  * Whether the list is shown, how many rows it has and how many read connected, decided away from React so the rule can
@@ -64,9 +63,6 @@ function stateLine(entry: MemberEntry): ReactNode {
       <span className={cn(problem && "text-status-blocked-text")}>{WORDS[state.phase]}</span>
       {state.phase === "failed" ? (
         <TechnicalDetails details={state.error.message} label={entry.target.hostName || entry.target.hostId} />
-      ) : null}
-      {state.phase === "host-failed" ? (
-        <TechnicalDetails details={state.failure.details} label={entry.target.hostName || entry.target.hostId} />
       ) : null}
     </>
   );

@@ -1,6 +1,6 @@
 import { ExtraKeysBar, KeyboardButton, Menu, MenuItem } from "@doriface/ui";
 import { TextSelect } from "lucide-react";
-import { type CSSProperties, type ReactNode, type RefObject, useCallback, useRef, useState } from "react";
+import { type CSSProperties, type RefObject, useCallback, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { activeEntries, specialEntries } from "../keybar/entries.ts";
 import { toExtra } from "../keybar/render.tsx";
@@ -77,13 +77,9 @@ export interface PhoneKeysProps {
    * button, pressed, at the corner turns it off.
    */
   readonly onBrowse?: (on: boolean) => void;
-  /** The input card is open (#2778); the screen holds this, since the header gives its mic to the card while it is. */
+  /** Whether the input card is open (#2778). */
   readonly card: boolean;
   readonly onCard: (open: boolean) => void;
-  /** The mic, drawn in the open card just before Enter, where the Herdr app keeps it. */
-  readonly mic?: ReactNode;
-  /** The mic at the bar's end, before the keyboard's button (mockup P8), while the card is closed. */
-  readonly barMic?: ReactNode;
   /** The row this device's design draws while the person's is still the default (a tablet's, #3319). */
   readonly deviceKeys?: readonly string[];
   /** Return and the sessions switch after the keys (default); a tablet's bar leaves them out (#3319). */
@@ -142,8 +138,6 @@ export function PhoneKeys(props: PhoneKeysProps) {
     onBrowse,
     card,
     onCard,
-    mic,
-    barMic,
   } = props;
   const named = useShown(terminals);
   const reportHeight = useHeightReport(onBarHeight);
@@ -209,7 +203,6 @@ export function PhoneKeys(props: PhoneKeysProps) {
       onReturn={() => sticky.press("enter")}
       inputBox={card}
       onInputBox={toggleCard}
-      mic={card ? undefined : barMic}
       {...(props.fixedSlots === false ? { fixedSlots: false } : {})}
       {...(onKeys === undefined
         ? { onHideKeyboard: hideKeyboard }
@@ -270,7 +263,6 @@ export function PhoneKeys(props: PhoneKeysProps) {
             >
               <InputBox
                 fieldRef={cardField}
-                accessory={mic}
                 className="w-full"
                 draftKey={current}
                 onSend={(text) => port.current?.send(`${text}\r`)}

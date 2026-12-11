@@ -1,8 +1,8 @@
 import type { Env, EdgeCache, RequestContext } from "./bindings.ts";
+import { neverPublished } from "./channel.ts";
 import { resolveChannel } from "./channel.ts";
 import { serveCore } from "./core.ts";
-import { isDesktopFeed, serveDesktopFeed, serveHostManifest } from "./feeds.ts";
-import { neverPublished } from "./github-feed.ts";
+import { serveHostManifest } from "./feeds.ts";
 import { type Channel, dlFile, githubLatestUrl, isChannel, isVersionFree } from "./names.ts";
 import { downloadPage } from "./page.ts";
 import { runDownloadsRollup } from "./rollup.ts";
@@ -10,7 +10,6 @@ import { serveFile, text } from "./serve-release.ts";
 import { serveDownloadStats } from "./stats.ts";
 
 const RELEASE_PATH = /^\/v\/([^/]+)\/([^/]+)$/;
-const DESKTOP_PATH = /^\/desktop\/([^/]+)\/(?:([^/]+)\/)?([^/]+)$/;
 const HOST_PATH = /^\/host\/([^/]+)\/(?:([^/]+)\/)?([^/]+)$/;
 const DL_PATH = /^\/dl\/(?:(beta)\/)?([^/]+)$/;
 const INSTALL_PATH = /^\/(?:(beta)\/)?install\.sh$/;
@@ -129,14 +128,6 @@ export async function route(request: Request, ctx: RequestContext): Promise<Resp
       route: via ? "dl" : "v",
       channel: via && isChannel(channel) ? channel : "",
     });
-  }
-
-  const desktop = DESKTOP_PATH.exec(pathname);
-  if (desktop?.[1] !== undefined && desktop[3] !== undefined) {
-    const [, channel, version, file] = desktop;
-    if (!isChannel(channel)) return text(404, "unknown channel");
-    if (version !== undefined) return serveFile(request, ctx, { version, file, route: "desktop-update", channel });
-    return isDesktopFeed(file) ? serveDesktopFeed(request, ctx, channel, file) : text(404, "unknown feed");
   }
 
   const core = CORE_PATH.exec(pathname);

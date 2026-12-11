@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useMemo, useRef } from "react";
-import { browserKeyAt } from "../browser/browser-keys.ts";
 import { type FeatureEntry, withFeatureEntry } from "../telemetry/feature-entry.ts";
 import { actionFor, type Scope } from "./actions.ts";
 import { resolveKeymap } from "./keymap.ts";
@@ -117,11 +116,6 @@ function inViewer(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest("[data-viewer-keys]") !== null;
 }
 
-/** A focused browser pane (`data-browser-keys`) runs the browser's own keys (⌘L, F5, ⌘F) as a browser does (#3449). */
-function inBrowserPane(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest("[data-browser-keys]") !== null;
-}
-
 export function useKeymapDispatcher(): void {
   const overrides = useOverrides();
   const keymap = useMemo(() => resolveKeymap(currentPlatform(), overrides), [overrides]);
@@ -130,10 +124,7 @@ export function useKeymapDispatcher(): void {
       if (event.defaultPrevented || event.isComposing) return;
       const trigger = triggerFromEvent(event);
       if (trigger === null) return;
-      // A browser key in a focused browser pane is the pane's own (its onKeyDown runs it); everywhere else, a terminal
       // included, the keymap keeps the chord.
-      const where = { inBrowserPane: inBrowserPane(event.target), editing: inTextField(event.target) };
-      if (browserKeyAt(trigger, currentPlatform(), where) !== null) return;
       const id = keymap.get(trigger);
       if (id === undefined) return;
       const action = actionFor(id);
