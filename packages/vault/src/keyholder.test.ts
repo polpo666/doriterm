@@ -6,7 +6,7 @@ import { testDevice } from "./testing.ts";
 
 const payload: EntryPayload = {
   v: 1,
-  name: parseEntryName("soniox"),
+  name: parseEntryName("test-entry"),
   fields: { $default: { type: "secret", value: "sk-1" } },
   tags: [],
   created: "2026-11-24T00:00:00.000Z",

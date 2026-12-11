@@ -1,7 +1,5 @@
 import type { OpenConnection } from "./connect.ts";
 import type { ConnectionState } from "./store.ts";
-import type { HostStartFailure } from "../desktop/bridge.ts";
-import type { LocalHostStarter } from "./store.ts";
 import type { ConnectionSettings, MemberTarget, Saver } from "./settings.ts";
 import { lockRelay, normalizeSettings, saveSettings } from "./settings.ts";
 import { sameTarget, scopedSettings, shownSettings } from "./member-scope.ts";
@@ -23,9 +21,6 @@ export interface MemberConnection {
   update(settings: ConnectionSettings): void;
   /** Takes settings that name the same link (this computer's host id once learned) without dialling again (#3381). */
   relabel(settings: ConnectionSettings): void;
-  restoring(): void;
-  restartsLocalHost(starter: LocalHostStarter): void;
-  hostStartFailed(failure: HostStartFailure): void;
   /** Marks whether this member is the workspace's selected machine; unselected offline peers use slower backoff. */
   setSelected?(selected: boolean): void;
 }
@@ -66,13 +61,6 @@ export class MeshConnections {
   readonly #lastSeen = new Map<string, number>();
   readonly #listeners = new Set<() => void>();
   readonly #unsubscribes = new Map<string, () => void>();
-  /**
-   * The desktop app's own-host starter, kept here rather than handed to one connection.
-   *
-   * A fresh install has no member yet when the app registers it, and every connection built afterwards (a pairing, a roster
-   * change) needs it too; forwarding it to whatever happened to exist at boot lost it for all of them (review of #994).
-   */
-  #localHost: LocalHostStarter | null = null;
   /**
    * Whether this app is dialling at all.
    *
@@ -177,7 +165,7 @@ export class MeshConnections {
     this.#settings = normalizeSettings(settings);
     saveSettings(this.#settings);
     // A settings change is the app asking to dial with them, which is how the boot path replaces a stale saved port. Members that
-    // already dialled are left alone; one that was stopped (by `restoring()`) is dialled again, which is the boot case where the
+    // already dialled are left alone.
     // endpoint never changed and nothing else would start it (review of #994).
     this.#running = true;
     this.#sync(opened);
@@ -235,26 +223,6 @@ export class MeshConnections {
       this.#started.add(hostId);
       store.start();
     }
-  }
-
-  /** The desktop app restarting this computer's own host: only the member on loopback is affected, and it will be dialled again. */
-  restoring(): void {
-    // The store stops itself; this records that it must be dialled again by the settings the boot path hands over next. Only that
-    // member is forgotten: the next settings change starts every member not in the set, and `start()` on an open store closes it
-    // (#1140).
-    const store = this.selected;
-    if (store === undefined) return;
-    for (const [hostId, held] of this.#stores) if (held === store) this.#started.delete(hostId);
-    store.restoring();
-  }
-
-  restartsLocalHost(starter: LocalHostStarter): void {
-    this.#localHost = starter;
-    for (const store of this.#stores.values()) store.restartsLocalHost(starter);
-  }
-
-  hostStartFailed(failure: HostStartFailure): void {
-    this.selected?.hostStartFailed(failure);
   }
 
   stop(): void {
@@ -411,7 +379,6 @@ export class MeshConnections {
     const store = this.#make(scoped, () => undefined);
     const chosenId = this.#selection ?? this.#settings.hostId;
     store.setSelected?.(chosenId === "" ? this.#stores.size === 0 : member.hostId === chosenId);
-    if (this.#localHost !== null) store.restartsLocalHost(this.#localHost);
     if (!adopting && this.#running) {
       this.#started.add(member.hostId);
       store.start();

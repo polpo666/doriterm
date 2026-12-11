@@ -8,7 +8,6 @@ import { endAgent, startIdleShell } from "./agents.ts";
 import { hcOn } from "./machine-switch.ts";
 import { expect, laidOutBox, openNewTerminal, test } from "./fixtures.ts";
 import { keysBar } from "./phone-key-bar.ts";
-import { stubSpeech } from "./speech-stub.ts";
 import { specPdf } from "./viewer-files.ts";
 
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "Workspace" });
@@ -107,10 +106,7 @@ test.describe("an iPad in landscape, 1194x834", () => {
 test.describe("an iPad in landscape: PC-parity sidebar chrome", () => {
   test.use({ viewport: { width: 1194, height: 834 }, hasTouch: true, isMobile: true, serviceWorkers: "block" });
 
-  test("keeps sidebar header, footer, and top-bar layout controls matching desktop; mic sits in key bar when shown", async ({
-    page,
-  }) => {
-    await stubSpeech(page);
+  test("keeps sidebar header, footer, and top-bar layout controls matching desktop", async ({ page }) => {
     const shell = startIdleShell("host", `${TAG}-chrome`);
     try {
       await page.goto("/");
@@ -124,7 +120,7 @@ test.describe("an iPad in landscape: PC-parity sidebar chrome", () => {
         .getByRole("button", { name: new RegExp(`${TAG}-chrome`) })
         .first()
         .click();
-      await expect(keysBar(page).getByRole("button", { name: /^Dictate into / })).toBeVisible({ timeout: 15_000 });
+      await expect(keysBar(page)).toBeVisible({ timeout: 15_000 });
     } finally {
       endAgent("host", shell);
     }

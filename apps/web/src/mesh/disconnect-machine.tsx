@@ -1,6 +1,6 @@
 import { Button, Dialog, Notice, Skeleton } from "@doriface/ui";
 import { useEffect, useState } from "react";
-import type { MeshRevoke, RevokeRef } from "../desktop/mesh-revoke.ts";
+import type { MeshRevoke, RevokeRef } from "../mesh/mesh-revoke.ts";
 
 export const disconnectLabel = (name: string): string => `Disconnect ${name}\u2026`;
 

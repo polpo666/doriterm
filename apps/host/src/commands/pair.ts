@@ -15,12 +15,11 @@ import { pause, waitForHost, waitSeconds } from "./wait-host.ts";
 import { defaultStateDir } from "../state/files.ts";
 import { loadHostIdentity } from "../state/host-keys.ts";
 import { type PendingPairing, PairingStore, pendingFromWire } from "../state/pairing.ts";
-import { pairingArtifact, type PairingArtifact, phonePairingLink } from "../pair-link.ts";
+import { pairingPage } from "../pair-link.ts";
 
 export const PAIR_USAGE = `usage: doriface-host pair [options]
 
-  --web-origin <url>  the web app that opens the link and the QR code (default: the desktop app's deep link for
-                      the link, ${DEFAULT_PAIRING_WEB_ORIGIN} for the QR code)
+  --web-origin <url>  the web app that opens the link and QR code (default ${DEFAULT_PAIRING_WEB_ORIGIN})
   --relay <url>       the relay the device dials (default ${DEFAULT_RELAY_URL})
   --state-dir <dir>   the host's state (default $DORIFACE_HOST_STATE_DIR, else $XDG_STATE_HOME/doriface-host)
   --no-qr             print no QR code
@@ -64,15 +63,6 @@ const SLOT_NOTES = {
   pending: "  (not registered with the relay yet: start doriface-host, or pair with the link or QR code)",
 } as const;
 
-function opensWith(opens: PairingArtifact["opens"]): string {
-  switch (opens) {
-    case "web":
-      return "Open this link in a browser";
-    case "desktop":
-      return "Open this link in the Doriterm desktop app";
-  }
-}
-
 /** Opens a single-use pairing (replacing any pending one) and prints its link, QR code, typed code and fingerprint. */
 export async function pairCommand(args: readonly string[], out: (text: string) => void): Promise<void> {
   const { values } = parseArgs({
@@ -106,15 +96,13 @@ export async function pairCommand(args: readonly string[], out: (text: string) =
     linkSecret: offer.linkSecret,
     relayUrl: values.relay,
   };
-  const artifact = pairingArtifact(target, webOrigin);
+  const link = pairingPage(target, webOrigin);
   const ways = values["no-qr"] ? "or type the code" : "scan the QR code with a phone, or type the code";
   const lines = [
-    `${opensWith(artifact.opens)} on the device you want to pair, ${ways}. It works once, for ${PAIRING_TTL_MS / 60_000} minutes.`,
+    `Open this link in a browser on the device you want to pair, ${ways}. It works once, for ${PAIRING_TTL_MS / 60_000} minutes.`,
     "",
-    ...(values["no-qr"]
-      ? []
-      : [renderUnicodeCompact(phonePairingLink(target, webOrigin), { ecc: "L", border: 2 }), ""]),
-    artifact.url,
+    ...(values["no-qr"] ? [] : [renderUnicodeCompact(link, { ecc: "L", border: 2 }), ""]),
+    link,
     "",
     `code        ${formatPairingCode(offer.code)}${SLOT_NOTES[offer.slot]}`,
     `fingerprint ${fingerprintOf(identity.noise.publicKey)}`,

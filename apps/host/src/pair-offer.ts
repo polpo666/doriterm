@@ -1,5 +1,5 @@
 import { DEFAULT_RELAY_URL, fingerprintOf, type HostIdentity } from "@doriface/crypto";
-import { pairingArtifact, phonePairingLink } from "./pair-link.ts";
+import { pairingPage } from "./pair-link.ts";
 import { codeRetired, type PendingPairing } from "./state/pairing.ts";
 
 /**
@@ -9,10 +9,10 @@ import { codeRetired, type PendingPairing } from "./state/pairing.ts";
 export interface PairingOfferView {
   /** The 8 characters, unformatted; the surface spaces them for reading. */
   readonly code: string;
-  /** `<web origin>/pair#…`, or the desktop app's `doriface://pair#…` when no web origin is configured (#594). */
+  /** `<web origin>/pair#…` from the configured or default web app. */
   readonly link: string;
-  /** What opens `link`: a web page, or the doriface desktop app. */
-  readonly opens: "web" | "desktop";
+  /** The client that opens the pairing link. */
+  readonly opens: "web";
   /** What the QR code encodes for a phone: `<web origin>/pair#…` with `link`'s fragment, the hosted app by default. */
   readonly phoneLink: string;
   readonly hostId: string;
@@ -31,7 +31,7 @@ export interface PairingOfferParts {
   readonly offer: PendingPairing;
   /** The relay the device dials; the release relay when the host has no uplink, as the CLI defaults. */
   readonly relayUrl?: string | undefined;
-  /** Set only by an operator who hosts the web app; without it the link opens the desktop app. */
+  /** An optional self-hosted web origin. */
   readonly webOrigin?: string | undefined;
 }
 
@@ -50,12 +50,12 @@ export function pairingOfferView({
     // The client reads it to wait for the owner's approval; the host decides from the offer it stored, not the link.
     ...(offer.agent ? { agent: true } : {}),
   };
-  const artifact = pairingArtifact(target, webOrigin);
+  const link = pairingPage(target, webOrigin);
   return {
     code: offer.code,
-    link: artifact.url,
-    opens: artifact.opens,
-    phoneLink: phonePairingLink(target, webOrigin),
+    link,
+    opens: "web",
+    phoneLink: link,
     hostId: identity.hostId,
     fingerprint: fingerprintOf(identity.noise.publicKey),
     expiresAt: offer.expiresAt,

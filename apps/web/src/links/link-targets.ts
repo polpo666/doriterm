@@ -7,21 +7,16 @@ import { guardedLocalStorage, type StorageLike } from "../storage/guarded.ts";
  */
 export type LinkKind = "web" | "email" | "file";
 
-/** Where a link of a kind goes: opened at once, in a browser pane (desktop app), a menu with Open and Copy, or copied. */
-export type LinkTarget = "open" | "pane" | "ask" | "copy";
+/** Where a link of a kind goes: opened at once, a menu with Open and Copy, or copied. */
+export type LinkTarget = "open" | "ask" | "copy";
 
 export type LinkTargets = Readonly<Record<LinkKind, LinkTarget>>;
 
-/**
- * A web link opens in a browser pane where panes exist (the desktop app) and in a new tab where they do not
- * (`usableTarget`); anything else opens at once (#3201).
- */
-export const DEFAULT_TARGETS: LinkTargets = { web: "pane", email: "open", file: "open" };
+export const DEFAULT_TARGETS: LinkTargets = { web: "open", email: "open", file: "open" };
 
 export const LINK_KINDS: readonly LinkKind[] = ["web", "email", "file"];
 
-const TARGETS: ReadonlySet<string> = new Set(["open", "pane", "ask", "copy"]);
-const isTarget = (value: unknown): value is LinkTarget => typeof value === "string" && TARGETS.has(value);
+const isTarget = (value: unknown): value is LinkTarget => LINK_TARGETS.some((target) => target === value);
 
 /** The kind of an href that may open; null for any other (it never opens, whatever the setting). */
 export function linkKind(href: string): LinkKind | null {
@@ -31,24 +26,16 @@ export function linkKind(href: string): LinkKind | null {
   return null;
 }
 
-/** What each choice is called where it runs: the desktop app hands links to the system, a browser opens a tab. */
-export function targetLabel(kind: LinkKind, target: LinkTarget, desktop: boolean): string {
+/** The label shown for a link target. */
+export function targetLabel(kind: LinkKind, target: LinkTarget): string {
   if (target === "ask") return "Ask";
-  if (target === "pane") return "Browser pane";
   if (target === "copy") return kind === "web" ? "Copy link" : kind === "email" ? "Copy address" : "Copy path";
   if (kind === "email") return "Mail app";
   if (kind === "file") return "Viewer pane";
-  return desktop ? "System browser" : "New tab";
+  return "New tab";
 }
 
-/** The choices a kind offers here: a browser pane only for web links, and only where panes exist (the desktop app). */
-export function targetsFor(kind: LinkKind, panes: boolean): readonly LinkTarget[] {
-  return kind === "web" && panes ? ["open", "pane", "ask", "copy"] : ["open", "ask", "copy"];
-}
-
-/** A stored choice this device cannot follow (a browser pane in a browser tab) falls back to opening at once. */
-export const usableTarget = (kind: LinkKind, target: LinkTarget, panes: boolean): LinkTarget =>
-  targetsFor(kind, panes).includes(target) ? target : "open";
+export const LINK_TARGETS = ["open", "ask", "copy"] as const;
 
 const KEY = "link-targets";
 
@@ -67,6 +54,7 @@ function reviveChosen(raw: string | null): Chosen {
   for (const kind of LINK_KINDS) {
     const value: unknown = Reflect.get(stored, kind);
     if (isTarget(value)) chosen[kind] = value;
+    else if (value === "pane" && kind === "web") chosen.web = "open";
   }
   return chosen;
 }

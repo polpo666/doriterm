@@ -1,5 +1,5 @@
 import type { HcConnection } from "@doriface/client";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Axis, type Node, nodeAt, pathTo, resizeAt } from "@doriface/protocol/layout";
 import { dropPreview } from "../layout/drop-zone.ts";
 import { arrangeOnHinge, hingeIn, useViewportSegments } from "../layout/hinge.ts";
@@ -8,9 +8,7 @@ import type { Rect } from "../layout/rects.ts";
 import { usePortrait, useWidthTier } from "../layout/width-tier.ts";
 import type { TerminalEnd } from "../terminal/terminal-end.ts";
 import type { LayoutPane, LayoutTab } from "./layout-model.ts";
-import { grantOf, paneAddress } from "@doriface/protocol/panels";
-import { BROWSER_MOD } from "../browser/browser-kind.ts";
-import type { PaneGrant } from "../browser/use-agent-grant.ts";
+import { paneAddress } from "@doriface/protocol/panels";
 import type { Session } from "./model.ts";
 import type { PaneSends } from "./pane-sends.ts";
 import { PlacedPane } from "./pane-slot.tsx";
@@ -69,7 +67,6 @@ export interface SplitPanesProps {
   readonly onEnded: (address: string, pid: number | null) => void;
   readonly sends: PaneSends;
   /** Docked under the focused pane of the tab in view only. */
-  readonly dock: ReactNode;
 }
 
 /** The axis of the row or column a pane sits in: a fresh pane grows out of its neighbour along it. */
@@ -103,15 +100,7 @@ function shownPreview(preview: Preview | null, tabs: readonly LayoutTab[]): Prev
 
 const HIDDEN: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
-/** An agent's request to drive a browser pane, as its machine's `doriterm.ui` holds it (#3207). */
-function grantIn(layout: Layout, tab: LayoutTab, pane: LayoutPane): PaneGrant | null {
-  if (pane.mod !== BROWSER_MOD || tab.transient) return null;
-  const ui = layout.layoutOf(tab.machine)?.ui;
-  const grant = ui === undefined ? null : grantOf(ui, paneAddress("local", tab.id, pane.id));
-  return grant === null ? null : { driver: grant.terminal, key: grant.key, answeredBy: grant.endpoint?.app ?? null };
-}
-
-/** The agent driving a pane, as its machine's `doriterm.ui` holds it (dt.panels.hold, a browser grant); null for none. */
+/** The agent driving a pane, as its machine's `doriterm.ui` holds it (dt.panels.hold); null for none. */
 function driverIn(layout: Layout, tab: LayoutTab, pane: LayoutPane): string | null {
   if (tab.transient) return null;
   const holder = layout.layoutOf(tab.machine)?.ui?.holds[paneAddress("local", tab.id, pane.id)];
@@ -119,7 +108,7 @@ function driverIn(layout: Layout, tab: LayoutTab, pane: LayoutPane): string | nu
 }
 
 export function SplitPanes(props: SplitPanesProps) {
-  const { connection, terminals, layout, titles, sends, dock } = props;
+  const { connection, terminals, layout, titles, sends } = props;
   const actions = usePaneActions(props);
   const [ref, box, page] = useBoxSize();
   // A medium screen in portrait stacks side-by-side panes; a two-pane split along a device's hinge puts its line there.
@@ -232,9 +221,7 @@ export function SplitPanes(props: SplitPanesProps) {
                     zoomed={zoomed === pane.id}
                     actions={actions}
                     sends={sends}
-                    dock={selected && layout.focused?.id === pane.id ? dock : null}
                     onGrab={movable ? grab(tab.key, pane.id) : undefined}
-                    grant={grantIn(layout, tab, pane)}
                     driver={driverIn(layout, tab, pane)}
                   />
                 );

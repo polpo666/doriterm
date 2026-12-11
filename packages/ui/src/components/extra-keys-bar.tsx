@@ -41,12 +41,10 @@ export interface ExtraKeysBarProps {
   readonly onReturn?: () => void;
   /** The input card is open; its toggle reads pressed. */
   readonly inputBox?: boolean;
-  /** The input card's toggle, pinned first in Actions before the optional mic and keyboard button. Unset where there is no card to open. */
+  /** The input card's toggle, pinned first in Actions before the keyboard button. Unset where there is no card to open. */
   readonly onInputBox?: () => void;
   readonly ref?: Ref<HTMLDivElement>;
   readonly onHideKeyboard?: () => void;
-  /** The mic, pinned just before the keyboard's button: dictation starts from the bar's end (mockup P8). */
-  readonly mic?: ReactNode;
   /** The hide button's name: Hide keyboard by default; Hide keys where the bar shows without a soft keyboard. */
   readonly hideLabel?: string;
   /**
@@ -208,7 +206,6 @@ export function ExtraKeysBar(props: ExtraKeysBarProps) {
               <SquarePen />
             </button>
           )}
-          {props.mic}
           <button
             type="button"
             aria-label={keyboardDown ? "Show keyboard" : (props.hideLabel ?? "Hide keyboard")}

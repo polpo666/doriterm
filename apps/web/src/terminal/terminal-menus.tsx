@@ -1,7 +1,6 @@
 import { MenuItem, MenuSeparator, PointMenu, useToastManager } from "@doriface/ui";
 import type { TerminalHandle, WTerm } from "@wterm/react";
 import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
-import { bridgeMethod } from "../desktop/bridge.ts";
 import { runAction } from "../keys/dispatcher.ts";
 import { resolveKeymap } from "../keys/keymap.ts";
 import { useOverrides } from "../keys/keymap-store.ts";
@@ -13,21 +12,6 @@ import { SelectionMenu } from "./selection-menu.tsx";
 import { pasteInto } from "./terminal-port.ts";
 import { type TerminalMenuOpen, terminalMenuEntries, useTerminalMenu } from "./terminal-menu.ts";
 import { useLongPressSelect } from "./use-long-press-select.ts";
-
-type Clipboard = { readonly text: string } | { readonly files: readonly File[] };
-
-/**
- * The clipboard as the menu's Paste reads it. The desktop app's page holds no clipboard read permission, so its shell
- * reads the text on the person's click (as Paste invite does, #2656); a browser reads it itself.
- */
-async function menuClipboard(scope: object = globalThis): Promise<Clipboard> {
-  const shell = bridgeMethod("pasteText", scope);
-  if (shell === null) return readClipboard(navigator.clipboard);
-  const answer: unknown = await shell();
-  const text = typeof answer === "object" && answer !== null ? Reflect.get(answer, "text") : undefined;
-  if (typeof text !== "string") throw new Error("the shell read no clipboard");
-  return { text };
-}
 
 interface TerminalMenusProps {
   readonly wt: WTerm | null;
@@ -74,7 +58,7 @@ export function TerminalMenus({ wt, handle, trimCopy, pasteFiles, browsing }: Te
       if (element === undefined) return;
       // A browser without the clipboard API throws instead of rejecting, so the call runs inside the promise chain.
       void Promise.resolve()
-        .then(() => menuClipboard())
+        .then(() => readClipboard(navigator.clipboard))
         .then(
           (read) => ("files" in read ? pasteFiles(read.files) : pasteInto(element, read.text)),
           () => toasts.add({ type: "warning", title: "Paste needs access to the clipboard" }),

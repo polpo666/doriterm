@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import release from "../../desktop/package.json" with { type: "json" };
+import release from "../../../package.json" with { type: "json" };
 import { generateToken, SUBPROTOCOL } from "./auth.ts";
 import { type Host, startHost } from "./host.ts";
 import { createHcSession, HELLO, type HcSession, rpcFrame } from "./testing/hc-session.ts";

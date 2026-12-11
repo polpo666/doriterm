@@ -16,7 +16,6 @@ describe("what a machine's row offers when two are paired (#1296)", () => {
 
   test("a stopped machine offers Retry, which is what brings it back, not Switch", () => {
     expect(rowAction(member("a", "failed"), "b")).toBe("retry");
-    expect(rowAction(member("a", "host-failed"), "b")).toBe("retry");
   });
 
   test("Retry wins on the attached machine too, when it is the one in trouble", () => {

@@ -151,7 +151,7 @@ own.
 
 ### Releasing
 
-A release pull request sets the version in `apps/desktop/package.json` (and `bun.lock`), then runs
+A release pull request sets the version in `package.json` (and `bun.lock`), then runs
 
 ```sh
 bun .github/scripts/changelog-assemble.ts

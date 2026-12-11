@@ -125,7 +125,7 @@ const LONG_TAB = "a-tab-whose-name-runs-32-chars-x";
 
 /**
  * On a portrait phone the header keeps its one height (the photo's, #3197), the title ending in an ellipsis beside the
- * split and the mic, which keeps its place at every width; below 430 px the needs-you pill gives way (#3197). The chip is not drawn; the
+ * split. Below 430 px the needs-you pill gives way (#3197). The
  * session sheet's Tabs row opens the same switch sheet (#2879).
  */
 for (const width of [390, 320]) {
@@ -159,7 +159,6 @@ for (const width of [390, 320]) {
         timeout: 15_000,
       });
       await expect(bar.getByRole("button", { name: /needs you, open the next$/ })).toBeHidden();
-      await expect(page.getByRole("button", { name: /^Dictate into / })).toBeVisible();
       await expect(bar.locator("[data-title-lines]")).toHaveText(/\u2026$/);
       await expect.poll(async () => (await laidOutBox(bar)).height).toBe(60);
       expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

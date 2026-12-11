@@ -51,14 +51,12 @@ async function signedManifest(bucket: MemoryBucket): Promise<{ version: string; 
   return JSON.parse(text);
 }
 
-test("promote changes the rollout the desktop feed and the signed host manifest carry", async () => {
+test("promote changes the rollout the signed host manifest carry", async () => {
   const bucket = await twoReleases();
   expect(await runOperation(ctx(bucket), { op: "promote", version: "0.1.17", percent: 10 })).toBe(
     "stable offers 0.1.17 to 10%",
   );
   expect(await signedManifest(bucket)).toMatchObject({ version: "0.1.17", rollout: 10 });
-  bucket.objects.set("releases/v0.1.17/latest-mac.yml", new TextEncoder().encode("version: 0.1.17\npath: a.zip\n"));
-  expect(await (await bucket.worker("/desktop/stable/latest-mac.yml")).text()).toContain("stagingPercentage: 10\n");
   await expect(runOperation(ctx(bucket), { op: "promote", version: "0.1.16", percent: 50 })).rejects.toThrow(
     "offers 0.1.17, not 0.1.16",
   );
@@ -67,13 +65,12 @@ test("promote changes the rollout the desktop feed and the signed host manifest 
   );
 });
 
-test("rollback makes /dl, the desktop feed and the signed manifest name the previous version at once", async () => {
+test("rollback makes /dl and the signed manifest name the previous version at once", async () => {
   const bucket = await twoReleases();
   expect(await runOperation(ctx(bucket), { op: "rollback", version: "0.1.17" })).toBe(
     "stable rolled back from 0.1.17 to 0.1.16",
   );
   expect((await bucket.worker("/dl/host-linux-x64")).headers.get("location")).toContain("/v/0.1.16/");
-  expect(await (await bucket.worker("/desktop/stable/latest-mac.yml")).text()).toContain("version: 0.1.16\n");
   expect(await signedManifest(bucket)).toMatchObject({ version: "0.1.16", rollout: 100, minimum: "0.1.10" });
   // Only while the channel still offers the version named: a second rollback changes nothing.
   await expect(runOperation(ctx(bucket), { op: "rollback", version: "0.1.17" })).rejects.toThrow("not 0.1.17");

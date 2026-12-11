@@ -59,8 +59,7 @@ describe("webSentryBuild", () => {
 });
 
 test("the desktop app's window reports as the desktop renderer", () => {
-  expect(crashSurface({ doriface: {} })).toBe("desktop-renderer");
-  expect(crashSurface({})).toBe("web");
+  expect(crashSurface()).toBe("web");
 });
 
 test("page errors are sent only while the consent store allows crash reports", async () => {

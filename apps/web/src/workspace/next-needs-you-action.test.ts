@@ -30,10 +30,8 @@ const handler = (terminals: readonly Terminal[], focused: string, opened: string
       onFocusSidebar: noop,
       onFilterSidebar: noop,
       onSession: () => true,
-      onDictate: () => true,
       onOpenFile: () => false,
       onOpenFiles: () => false,
-      onOpenBrowser: () => false,
     },
     noop,
   );

@@ -48,7 +48,7 @@ async function openPhoneTerminal(page: Page): Promise<void> {
   await atRest(page);
 }
 
-/** Fills the header's action slot with one more 44 px header button, as the mic (#227) does: a copy of the session menu's. */
+/** Fills the header's action slot with one more 44 px header button: a copy of the session menu's. */
 async function giveAction(page: Page): Promise<void> {
   await header(page)
     .locator("[data-header-action]")

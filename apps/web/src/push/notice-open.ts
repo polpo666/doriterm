@@ -1,7 +1,6 @@
 import { isNoticeId } from "@doriface/protocol";
 import { useEffect, useSyncExternalStore } from "react";
 import { nativePush } from "../native/shell.ts";
-import { noticeBridge } from "./notice-bridge.ts";
 import type { PageAnswer } from "./notice-click.ts";
 import { pushChannel } from "./push-channel.ts";
 import { type AnswerPhase, answerFromPage, whenVisible } from "./prompt-answer.ts";
@@ -143,15 +142,6 @@ export function listenForNotices(toWorkspace: () => void): void {
     if (typeof data !== "object" || data === null || Reflect.get(data, "type") !== "doriface-notice") return;
     const url = Reflect.get(data, "url");
     if (typeof url === "string") openTapped(url, toWorkspace);
-  });
-}
-
-/** A click on a desktop notification opens its pane in the workspace, reached through `toWorkspace`. */
-export function listenForDesktopNotices(toWorkspace: () => void, scope: object = globalThis): void {
-  noticeBridge(scope)?.onClick((terminal) => {
-    trackNotificationStep("tapped");
-    if (terminal !== null) set({ terminal });
-    toWorkspace();
   });
 }
 

@@ -5,7 +5,7 @@ import { atRest } from "./at-rest.ts";
 import { expectTouchTargets, key, keysBar, openPhoneTerminal, PHONE } from "./phone-key-bar.ts";
 
 // With the soft keyboard up the keys bar is one bar (a scrolling strip and a pinned pair), and pressing "Type in a field"
-// opens the Input card (one slim line with the mic and Send inline) above the keys. Return is one of the strip's keys.
+// opens the Input card (one slim line with Send inline) above the keys. Return is one of the strip's keys.
 test.use({ serviceWorkers: "block", ...PHONE });
 
 const card = (page: Page) => page.getByRole("group", { name: "Input card", exact: true });

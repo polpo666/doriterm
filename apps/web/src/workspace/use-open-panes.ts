@@ -1,6 +1,4 @@
 import { DEVICES_MOD } from "@doriface/protocol/layout";
-import { BROWSER_MOD } from "../browser/browser-kind.ts";
-import { viaOf } from "../browser/browser-route.ts";
 import { CHANGES_MOD } from "../changes/changes-kind.ts";
 import { fileName, VIEWER_MODS, viewerKind } from "../viewer/viewer-kind.ts";
 import type { Layout } from "./use-layout.ts";
@@ -13,7 +11,6 @@ import { useStableCallback } from "./use-stable-callback.ts";
 export interface OpenPanes {
   readonly openDevices: () => void;
   /** A web link from a terminal: beside it. */
-  readonly openUrl: (url: string, on: string | null) => void;
   /** A file from a pane (a terminal link, Files): beside it, scrolled to `line` when given. */
   readonly openFile: (path: string, on: string | null, line?: number) => void;
   /** A file picked from the app (+ File, Open file): a tab of its own. */
@@ -26,10 +23,6 @@ const where = (on: string | null) => (on === null ? {} : { on });
 
 export function useOpenPanes(layout: Layout): OpenPanes {
   const openDevices = useStableCallback(() => void layout.openPanel(DEVICES_MOD, "Devices"));
-  const openUrl = useStableCallback((url: string, on: string | null) => {
-    const via = viaOf(url, on);
-    void layout.openPanel(BROWSER_MOD, new URL(url).host, via === null ? { url } : { url, via }, { beside: true });
-  });
   const openFile = useStableCallback(
     (path: string, on: string | null, line?: number) =>
       void layout.openPanel(
@@ -47,5 +40,5 @@ export function useOpenPanes(layout: Layout): OpenPanes {
     (folder: string, path: string, on: string | null) =>
       void layout.openPanel(CHANGES_MOD, fileName(path), { folder, path, ...where(on) }),
   );
-  return { openDevices, openUrl, openFile, openFileTab, openDiffTab };
+  return { openDevices, openFile, openFileTab, openDiffTab };
 }

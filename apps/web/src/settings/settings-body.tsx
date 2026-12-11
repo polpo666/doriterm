@@ -1,8 +1,7 @@
+import { BrowserMcpSection } from "./browser-mcp-section.tsx";
 import { cn } from "@doriface/ui";
 import { lazy, type ReactNode, Suspense } from "react";
-import { desktopMcp } from "../desktop/mcp-bridge.ts";
 import { AppearanceSection } from "./appearance-section.tsx";
-import { BrowserMcpSection, browserMcpOffered } from "./browser-mcp-section.tsx";
 import { ConnectionSection } from "./connection-section.tsx";
 import { DeviceSection } from "./device-section.tsx";
 import { DevicesSection } from "./devices-section.tsx";
@@ -10,7 +9,6 @@ import { KeybindingsSection } from "./keybindings-section.tsx";
 import { LinksSection } from "./links-section.tsx";
 import { KeyboardSection } from "./keyboard-section.tsx";
 import { MachinesSection } from "./machines-section.tsx";
-import { McpSection } from "./mcp-section.tsx";
 import { MembersSection } from "./members-section.tsx";
 import { MeshSection } from "./mesh-section.tsx";
 import { NotificationsSection } from "./notifications-section.tsx";
@@ -19,7 +17,6 @@ import { RelayUsageSection } from "./relay-usage-section.tsx";
 import { SectionHeader, SettingsCard } from "./settings-layout.tsx";
 import { CONNECT_GROUP, type SectionId } from "./settings-sections.tsx";
 import { TerminalSection } from "./terminal-section.tsx";
-import { VoiceSection } from "./voice-section.tsx";
 
 const PrivacySection =
   typeof __DORITERM_BUILD_WITH_TELEMETRY__ === "undefined" || __DORITERM_BUILD_WITH_TELEMETRY__
@@ -87,12 +84,7 @@ export function SectionBody({
           <Group title="This device">
             <DeviceSection />
           </Group>
-          {!joinedBrowser && desktopMcp() !== null ? (
-            <Group title="MCP">
-              <McpSection />
-            </Group>
-          ) : null}
-          {browserMcpOffered({ joinedBrowser, desktop: desktopMcp() !== null }) ? (
+          {!joinedBrowser ? (
             <Group title="MCP">
               <BrowserMcpSection />
             </Group>
@@ -183,8 +175,5 @@ export function SectionBody({
           <KeybindingsSection />
         </Group>
       );
-    case "voice":
-      // The section draws its own captions and groups, as mockup P6 lays them out.
-      return <VoiceSection />;
   }
 }

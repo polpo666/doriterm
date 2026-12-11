@@ -14,7 +14,6 @@ import { CloseTabDialog } from "./close-tab-dialog.tsx";
 import { stillClosing } from "./close-set.ts";
 import { ConnectDeviceDialog, type ConnectDeviceTab } from "./connect-device-dialog.tsx";
 import { useShareFocusedPanel } from "./focused-panel.ts";
-import { desktopBrowser } from "../browser/browser-bridge.ts";
 import { guideStore } from "../pair/first-run-guide.ts";
 import { usePhoneRoute } from "./use-phone-route.ts";
 import { AgentFocusNotice } from "./agent-focus-notice.tsx";
@@ -379,7 +378,7 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
     setConnectTab(tab);
     setAdding(true);
   }, []);
-  const { openDevices, openUrl, openFile, openFileTab, openDiffTab } = useOpenPanes(layout);
+  const { openDevices, openFile, openFileTab, openDiffTab } = useOpenPanes(layout);
   const terminalsLoaded = fed.loaded;
   const terminalsError = fed.loaded ? null : fed.error;
   const retryTerminals = fed.retry;
@@ -409,7 +408,6 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
       openConnect,
       openDevices,
       openFile,
-      openUrl,
       views,
       retry,
       remove,
@@ -428,7 +426,6 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
       openConnect,
       openDevices,
       openFile,
-      openUrl,
       views,
       retry,
       remove,
@@ -734,7 +731,6 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
                         active: layout.active?.key ?? null,
                       },
                       someoneElseNeedsYou(sessions, inView),
-                      desktopBrowser() !== null,
                     )}
                     onOpenTerminal={opened}
                     onClose={() => setPalette(null)}

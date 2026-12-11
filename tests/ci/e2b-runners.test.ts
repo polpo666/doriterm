@@ -22,7 +22,6 @@ const ROUTED: Record<string, (shard: number | undefined) => string> = {
   "web-e2e-shard": (shard) => `web-e2e-${shard}`,
   "web-e2e": () => "web-e2e",
   android: () => "android",
-  desktop: () => "desktop",
 };
 
 const RUN_ID = "4242";

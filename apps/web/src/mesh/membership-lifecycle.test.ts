@@ -108,14 +108,14 @@ describe("forgetting one mesh", () => {
     const second = meshFixture();
     await joinedStore(storage, second, "second");
     const route = { mode: "relay", relayUrl: "wss://r", hostId: second.hostIds[0] ?? "", hostKey: "k" } as const;
-    await savePushRoute({ ...route, keySlot: "second" }, storage, false);
+    await savePushRoute({ ...route, keySlot: "second" }, storage);
     await forgetMembership("second", storage);
     expect((await currentRecord(storage)).memberships.map((held) => held.keySlot)).toEqual([DEFAULT_SLOT]);
     expect(await signKey(storage, "second")).toBeNull();
     expect(await storage.get("mesh-identity/second/device-key")).toBeNull();
     expect(await loadPushRoute(storage)).toBeUndefined();
 
-    await savePushRoute({ ...route, keySlot: "kept" }, storage, false);
+    await savePushRoute({ ...route, keySlot: "kept" }, storage);
     await joinedStore(storage, meshFixture(), "third");
     await forgetMembership("third", storage);
     expect((await loadPushRoute(storage))?.mode).toBe("relay");

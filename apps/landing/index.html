@@ -160,7 +160,7 @@
           <div class="hero__cta">
             <a class="btn btn--primary" href="https://app.doriterm.com">Open the app</a>
             <a class="btn btn--ghost" href="https://get.doriterm.com"
-              >Download for desktop <span class="arrow" aria-hidden="true">&rarr;</span></a
+              >Install the host <span class="arrow" aria-hidden="true">&rarr;</span></a
             >
           </div>
           <p class="hero__makers">
@@ -257,7 +257,7 @@
             </li>
             <li>
               <a href="#everywhere"
-                ><span class="n">10</span><span class="t">Desktop, browser and phone</span
+                ><span class="n">10</span><span class="t">Desktop and phone</span
                 ><span class="d">rendered by libghostty</span></a
               >
             </li>
@@ -398,7 +398,7 @@
             <div class="live" data-narrow style="--w: 1280; --h: 720; --nw: 400; --nh: 600">
               <iframe
                 data-src="/mockup/?view=workspace"
-                title="Three agents on two machines in the Doriterm desktop app, drawn by the app's components with sample data"
+                title="Three agents on two machines in the Doriterm workspace, drawn by the app's components with sample data"
                 tabindex="-1"
                 width="1280"
                 height="720"
@@ -422,51 +422,6 @@
         </div>
       </section>
 
-      <section class="section" id="browser" aria-labelledby="browser-title">
-        <div class="wrap">
-          <p class="eyebrow reveal"><span class="num">03</span><span class="rule"></span>Browser</p>
-          <h2 class="h2 reveal" id="browser-title">
-            Ask an agent to open a page.<br /><span class="soft">It drives a browser pane beside its terminal.</span>
-          </h2>
-          <p class="section__lede reveal">
-            In the desktop app, ask OmO in a terminal for a page and it opens one in a browser pane beside its terminal,
-            then clicks and scrolls it. The pane's header says OmO is driving, with a Take back button. A web link you
-            Ctrl or Cmd+click in a terminal also opens beside it by default. Add Shift to open it in the system browser.
-            In the web app the link opens in a new tab.
-          </p>
-          <figure class="frame demo reveal">
-            <div class="frame__bar">
-              <span class="frame__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="frame__title">Doriterm desktop</span>
-              <span class="frame__meta">localhost:5173</span>
-            </div>
-            <div class="live" data-narrow style="--w: 1280; --h: 720; --nw: 400; --nh: 680">
-              <iframe
-                data-src="/mockup/?view=browser"
-                title="A dev server's link opening omo.dev in a browser pane beside its terminal, drawn by the app's components"
-                tabindex="-1"
-                width="1280"
-                height="720"
-              ></iframe>
-            </div>
-          </figure>
-          <ul class="facts facts--3 reveal">
-            <li>
-              <strong>An address bar</strong> Back, Forward and Reload sit beside the page's address, which is shown
-              without its scheme.
-            </li>
-            <li>
-              <strong>Another machine's localhost</strong> A localhost link from another machine's terminal is never
-              loaded from this computer. The address bar names that machine.
-            </li>
-            <li>
-              <strong>Start from a blank pane</strong> In the desktop app, Browser under the tab strip's + opens a pane
-              with no page, ready for an address.
-            </li>
-          </ul>
-        </div>
-      </section>
-
       <section class="section" id="files" aria-labelledby="files-title">
         <div class="wrap">
           <p class="eyebrow reveal"><span class="num">04</span><span class="rule"></span>Files</p>
@@ -481,7 +436,7 @@
           <figure class="frame demo reveal">
             <div class="frame__bar">
               <span class="frame__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="frame__title">Doriterm desktop</span>
+              <span class="frame__title">Doriterm Web</span>
               <span class="frame__meta">website</span>
             </div>
             <div class="live" data-narrow style="--w: 1280; --h: 640; --nw: 400; --nh: 640">
@@ -561,7 +516,7 @@
             </li>
             <li>
               <strong>Keys you choose</strong> Esc, Ctrl, Tab and an arrow pad sit above the keyboard. Settings &gt; Key
-              bar changes them. Voice input takes dictation.
+              bar changes them.
             </li>
           </ul>
         </div>
@@ -578,22 +533,6 @@
             app and gets one tool, doriterm, which runs any Doriterm command. Only your own devices can approve its
             first connection.
           </p>
-          <figure class="frame demo reveal">
-            <div class="frame__bar">
-              <span class="frame__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="frame__title">Claude Code, laptop</span>
-              <span class="frame__meta">MCP</span>
-            </div>
-            <div class="live" data-narrow style="--w: 1280; --h: 640; --nw: 400; --nh: 860">
-              <iframe
-                data-src="/mockup/?view=agents"
-                title="An assistant on another computer using the doriterm MCP tool, beside this computer's MCP settings, drawn by the app's components"
-                tabindex="-1"
-                width="1280"
-                height="640"
-              ></iframe>
-            </div>
-          </figure>
           <div class="agents-split">
             <ul class="facts reveal">
               <li>
@@ -607,10 +546,6 @@
               <li>
                 <strong>Files and host status</strong> The same tool lists folders, searches and reads files, and
                 reports the host's version, relay and paired devices.
-              </li>
-              <li>
-                <strong>Agents drive a browser pane</strong> An agent drives a browser pane it asked for in the desktop
-                app, limited to that page until you press Take back.
               </li>
             </ul>
             <div class="reveal">
@@ -657,9 +592,8 @@
             All your devices in one view.<br /><span class="soft">Each with its state and one action.</span>
           </h2>
           <p class="section__lede reveal">
-            The Devices hub opens on a map: this device in the middle, paired phones and browsers on one side and every
-            machine on the other. List shows them as rows. Open the hub from the sidebar, the command palette or the
-            phone's Devices tab.
+            The Devices hub opens on a map: this device in the middle, every machine on the other. List shows them as
+            rows. Open the hub from the sidebar, the command palette or the phone's Devices tab.
           </p>
           <figure class="frame demo reveal">
             <div class="frame__bar">
@@ -1191,7 +1125,7 @@
         <div class="wrap">
           <p class="eyebrow reveal"><span class="num">10</span><span class="rule"></span>Platforms</p>
           <h2 class="h2 reveal" id="everywhere-title">
-            Desktop, browser, phone.<br /><span class="soft">The same terminal on each.</span>
+            Desktop and phone.<br /><span class="soft">The same terminal on each.</span>
           </h2>
           <p class="section__lede reveal">
             Terminals render with libghostty, built from Ghostty's own source and compiled to WebAssembly, so a pane on
@@ -1212,12 +1146,9 @@
                   <path d="M8 20h8M12 16v4" />
                 </svg>
               </div>
-              <h3>Desktop app</h3>
-              <p>
-                Starts the host and herdr-core on this computer, installs herdr-core for you when it's missing, and
-                offers this computer to your phone.
-              </p>
-              <span class="meta">macOS, Windows, Linux</span>
+              <h3>Standalone host</h3>
+              <p>Run the host on each computer with terminals you want to reach.</p>
+              <span class="meta">Linux and macOS</span>
             </article>
             <article class="card reveal" style="--delay: 60ms">
               <div class="card__icon" aria-hidden="true">

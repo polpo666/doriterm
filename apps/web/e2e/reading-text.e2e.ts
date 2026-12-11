@@ -1,4 +1,3 @@
-import { endAgent, startIdleShell } from "./agents.ts";
 import { SHOTS, type Shot } from "./capture-shots.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -11,69 +10,11 @@ test.afterEach(() => {
 
 test.use({ serviceWorkers: "block" });
 
-let shell = "";
-test.beforeEach(() => {
-  shell = startIdleShell("host", "shell");
-});
-test.afterEach(() => {
-  endAgent("host", shell);
-});
-
-for (const width of [390, 1440] as const) {
-  for (const theme of ["day", "night"] as const) {
-    test.describe(`${width} ${theme}`, () => {
-      test.use({
-        viewport: { width, height: width === 390 ? 844 : 900 },
-        hasTouch: width === 390,
-        isMobile: width === 390,
-        deviceScaleFactor: width === 390 ? 3 : 1,
-        colorScheme: theme === "day" ? "light" : "dark",
-      });
-      for (const name of ["voice-listening", "voice-ready"]) {
-        test(`${name} reading text meets the design floor`, async ({ page }, testInfo) => {
-          await page.addInitScript((chosen) => {
-            localStorage.setItem("doriface.appearance", JSON.stringify({ theme: chosen, custom: [] }));
-          }, theme);
-          const shot = SHOTS.find((entry) => entry.name === name);
-          if (shot === undefined) throw new Error(`capture ${name} is missing`);
-          ran = shot;
-          await shot.run(page, width === 390 ? "390" : "1440");
-          await page.mouse.move(0, 0);
-          await page.evaluate(() => document.fonts.ready);
-          await page.screenshot({ path: testInfo.outputPath(`${name}-${width}-${theme}.png`), animations: "disabled" });
-          const bodySize = width === 390 ? "17px" : "14px";
-          const secondarySize = width === 390 ? "15px" : "14px";
-          if (name === "voice-listening") {
-            const strip = page.locator("[data-voice-strip]");
-            await expect.soft(strip.getByText(/Then run the$/)).toHaveCSS("font-size", bodySize);
-            await expect.soft(strip.getByRole("status")).toHaveCSS("font-size", secondarySize);
-          } else {
-            await expect
-              .soft(page.getByRole("textbox", { name: "Transcript for shell" }))
-              .toHaveCSS("font-size", bodySize);
-            await expect
-              .soft(page.getByText("Types at the cursor. Return in the terminal sends it."))
-              .toHaveCSS("font-size", secondarySize);
-          }
-        });
-      }
-    });
-  }
-}
-
 // Every visible paragraph a person reads on desktop is at least 14 px. Code, key caps and labels inside
 // controls, monospace identifiers and captions are not reading text (the same classification the visual gate uses).
 test.describe("1440 day reading paragraphs", () => {
   test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: "light" });
-  for (const name of [
-    "settings",
-    "settings-mesh",
-    "settings-this device",
-    "settings-terminal",
-    "pair",
-    "pair-code",
-    "voice-ready",
-  ]) {
+  for (const name of ["settings", "settings-mesh", "settings-this device", "settings-terminal", "pair", "pair-code"]) {
     test(`${name} paragraphs are at least 14 px`, async ({ page }) => {
       const shot = SHOTS.find((entry) => entry.name === name);
       if (shot === undefined) throw new Error(`capture ${name} is missing`);

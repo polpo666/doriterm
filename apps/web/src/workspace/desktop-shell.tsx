@@ -3,8 +3,6 @@ import { cn, IconButton, Menu, MenuItem, NeedsYouPill, useToastManager, type Wor
 import { Columns2, PanelLeft, PanelRight, Rows2 } from "lucide-react";
 import { registerChangesTab } from "../changes/register.tsx";
 import { FILES_TAB } from "../files/files-tab.tsx";
-import { desktopBrowser } from "../browser/browser-bridge.ts";
-import { BROWSER_MOD } from "../browser/browser-kind.ts";
 import { InspectorColumn } from "../inspector/inspector-column.tsx";
 import { InspectorDrawer } from "../inspector/inspector-drawer.tsx";
 import { LOCAL_MACHINE, PANEL_MODS } from "@doriface/protocol/panels";
@@ -16,9 +14,6 @@ import { actionChosen, runAction } from "../keys/dispatcher.ts";
 import { useActionKeys } from "../keys/use-action-keys.ts";
 import { useCoarsePointer, useWidthTier } from "../layout/width-tier.ts";
 import { WORKTREES_TAB } from "../worktrees/worktrees-tab.tsx";
-import { DictateButton } from "../voice/dictate-button.tsx";
-import { useDictation } from "../voice/use-dictation.ts";
-import { VoiceDock } from "../voice/voice-dock.tsx";
 import { nextNeedingYou, waitingBesides } from "./attention.ts";
 import { machineOf, type Session, tabTitleKey } from "./model.ts";
 import { NewTabMenu } from "./new-tab-menu.tsx";
@@ -63,8 +58,6 @@ import { WorkspaceTabBar } from "./workspace-tab-bar.tsx";
 /** The tab whose button has keyboard focus, which Move tab left/right moves instead of the active one. */
 const focusedTab = (): string | null =>
   document.activeElement?.closest("[data-tab-id]")?.getAttribute("data-tab-id") ?? null;
-
-const FOCUSED_TERMINAL_INPUT = '[data-focused="true"] [data-terminal] textarea';
 
 registerChangesTab();
 
@@ -143,17 +136,11 @@ export function DesktopShell(props: DesktopShellProps) {
   const sidebarKeys = useActionKeys("layout.toggle:sidebar");
   const newTabKeys = useActionKeys("tab.new");
   const openFileKeys = useActionKeys("app.open_file");
-  const openBrowserKeys = useActionKeys("app.open_browser");
   const moveLeftKeys = useActionKeys("tab.move:left");
   const moveRightKeys = useActionKeys("tab.move:right");
   const focusSidebar = useFocusSidebar(shown, () => setSidebar(true));
   const focusedAddress = layout.focused?.address ?? null;
-  const voice = useDictation();
   const sends = usePaneSends();
-  const mic = useRef<HTMLButtonElement>(null);
-  // A dictation belongs to the pane it started in: moving focus to another tab or pane ends it, typing nothing.
-  const { dictation } = voice;
-  useEffect(() => dictation.close(), [dictation, layout.active?.key, layout.focused?.id]);
   // Views that showed their program had already ended (a restarted program has a new pid, so its view counts afresh).
   const [endedViews, setEndedViews] = useState<ReadonlySet<string>>(() => new Set());
   const onEnded = useCallback((address: string, pid: number | null) => {
@@ -266,23 +253,9 @@ export function DesktopShell(props: DesktopShellProps) {
       });
       return true;
     },
-    onOpenBrowser: () => {
-      if (desktopBrowser() === null) return false;
-      void layout.openPanel(BROWSER_MOD, "Browser", { url: "" });
-      return true;
-    },
-    // The session in view, as the tab bar's mic acts on it; none in view (or its machine offline) leaves the key alone.
-    onDictate: () => {
-      const target = terminals.find((terminal) => terminal.address === focusedAddress);
-      if (target === undefined || target.offline === true || showsEnded(target)) return false;
-      voice.toggle();
-      return true;
-    },
     focusedTab,
   });
   const inspectorKeys = useActionKeys(TOGGLE_INSPECTOR);
-  // As on the phone: a focused terminal that is gone, whose machine is offline, or whose view showed it had ended has
-  // nothing to type into, so a dictation under way ends (its recognizer aborted) and no mic or bound key starts one (#254, #258).
   const nothingToType =
     focusedTerminal === undefined || focusedTerminal.offline === true || showsEnded(focusedTerminal);
   // The key bar belongs to the tab's layout on touch-only tablets (hidden when an external keyboard is active).
@@ -294,9 +267,6 @@ export function DesktopShell(props: DesktopShellProps) {
       : layout.active?.panes
           .map(({ address }) => (address === null ? undefined : byAddress.get(address)))
           .find((session) => session !== undefined && session.offline !== true && !showsEnded(session));
-  useEffect(() => {
-    if (nothingToType) dictation.close();
-  }, [dictation, nothingToType]);
   const live = terminals.filter((terminal) => terminal.state === "live" && terminal.offline !== true);
   // As on the phone: no tabs means nothing is open only once the saved layout has answered, or once the core has listed
   // no live terminal (then there is nothing for the layout to bring back).
@@ -380,12 +350,6 @@ export function DesktopShell(props: DesktopShellProps) {
   const sessionControls =
     focusedTerminal === undefined ? null : (
       <>
-        {/* While the touch key bar is visible, dictation sits at its end; when hidden (desktop or external keyboard), it sits here. */}
-        {nothingToType || showTabletKeys ? null : (
-          <Titled terminal={focusedTerminal}>
-            {(title) => <DictateButton voice={voice} target={title} size="sm" ref={mic} />}
-          </Titled>
-        )}
         <Titled terminal={focusedTerminal}>
           {(title) => <SessionMenu address={focusedTerminal.address} title={title} />}
         </Titled>
@@ -516,9 +480,6 @@ export function DesktopShell(props: DesktopShellProps) {
                   onDiff={() => props.onQuickOpen("changes")}
                   onDevices={() => void runAction("app.devices")}
                   onSessions={() => void runAction("app.sessions")}
-                  {...(desktopBrowser() === null
-                    ? {}
-                    : { onBrowser: () => void runAction("app.open_browser"), openBrowserKeys })}
                 />
               }
               onRename={tabRename.open}
@@ -577,24 +538,6 @@ export function DesktopShell(props: DesktopShellProps) {
                   onClose={onClosePane}
                   onEnded={onEnded}
                   sends={sends}
-                  dock={
-                    focusedTerminal === undefined || nothingToType ? null : (
-                      <Titled terminal={focusedTerminal}>
-                        {(title) => (
-                          <VoiceDock
-                            voice={voice}
-                            target={title}
-                            onType={(text) => {
-                              sends.type(focusedTerminal.address, text);
-                              document.querySelector<HTMLElement>(FOCUSED_TERMINAL_INPUT)?.focus();
-                            }}
-                            onClose={() => mic.current?.focus()}
-                            className="pb-2"
-                          />
-                        )}
-                      </Titled>
-                    )
-                  }
                 />
                 {panels.showInspectorInline && inspector !== null ? <InspectorColumn inspector={inspector} /> : null}
               </div>
@@ -607,11 +550,6 @@ export function DesktopShell(props: DesktopShellProps) {
                   active={!nothingToType}
                   terminals={terminals}
                   onOpen={openTerminal}
-                  mic={
-                    <Titled terminal={tabletTerminal}>
-                      {(title) => <DictateButton voice={voice} target={title} ref={mic} className="text-foreground" />}
-                    </Titled>
-                  }
                 />
               ) : null}
             </main>

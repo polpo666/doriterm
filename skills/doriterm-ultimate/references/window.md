@@ -124,7 +124,7 @@ is already shown (move it with `movePane`).
 
 A pane shows a terminal or a panel: a file (`file`), image (`image`), PDF (`pdf`), a diff (`diff`), a web page
 (`browser`), a folder's Files (`files`), the Devices hub (`devices`) or Sessions (`sessions`). `dt.panes` is the one surface for all of them; the
-per-kind calls (`dt.viewer.open/close/list`, `dt.browser.open`, `dt.devices.show/close`, `dt.git.show`,
+per-kind calls (`dt.viewer.open/close/list`, `dt.devices.show/close`, `dt.git.show`,
 `dt.workspace.split/hidePane/focus`) are the same calls with their kind filled in, so they place, reuse, journal and
 list panes the same way.
 
@@ -189,7 +189,7 @@ An address that is not a terminal a restart stopped is `missing`. The CLI's `ses
 `dt.palette.actions()` lists the actions the desktop palette offers (`{ id, label, instead? }`, the app's own ids such
 as `pane.split:right` or `app.devices`). `dt.palette.run(id, { pane, tab, space, name, path, url, folder, on, asked,
 dryRun })` runs one as the app would on the pane, tab or space in view, which an agent names: `tab.new` and
-`pane.split:right|down` start a shell in `folder` and show it, `app.open_file` (`path`), `app.open_browser` (`url`),
+`pane.split:right|down` start a shell in `folder` and show it, `app.open_file` (`path`),
 `app.devices` and `app.sessions` open those panes (beside `pane` when given), `pane.close`, `pane.equalize`,
 `tab.close`, `tab.rename`, `space.new` and `space.rename` change the layout, all through the calls above. An action
 with `instead` is `unsupported`: either another call does it with both ends named (`dt.workspace.swapPanes(a, b)` for
@@ -280,7 +280,7 @@ and worktrees are the `box.git` writes (`sdk.md`, Machines).
 ## Who drives a panel
 
 An agent holds a pane while it drives it, so the person and other agents can see who does (`holds` in the same
-`doriterm.ui` document); `dt.browser.stream` and `dt.browser.connect` refuse another agent's held pane with `wrong_state`.
+`doriterm.ui` document); `dt.browser.stream` refuse another agent's held pane with `wrong_state`.
 A hold on `<machine>/<tab>/<pane>` lives in that machine's document under `local/<tab>/<pane>`, the key the app reads,
 whichever machine the call runs on; `holds({ on })` turns the keys back into `<on>/<tab>/<pane>`.
 

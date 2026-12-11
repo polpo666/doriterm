@@ -5,7 +5,7 @@ import { maintain, readEntry, resolveVault, writeEntry } from "./vault.ts";
 import { signRecord, wrapDigest } from "./records.ts";
 import { contextOf, MESH, NOW, testDevice } from "./testing.ts";
 
-const SONIOX = "soniox";
+const ENTRY = "test-entry";
 const fields = (key: string) => ({ $default: { type: "secret", value: key } }) as const;
 
 describe("a two-device mesh", () => {
@@ -13,21 +13,21 @@ describe("a two-device mesh", () => {
     const [laptop, phone] = [await testDevice(), await testDevice()];
     const members = [laptop, phone];
     let doc = await maintain(EMPTY_VAULT, contextOf(laptop, members));
-    doc = await writeEntry(doc, contextOf(laptop, members), SONIOX, fields("sk-1"));
-    expect((await readEntry(doc, contextOf(phone, members), SONIOX)).kind).toBe("locked");
+    doc = await writeEntry(doc, contextOf(laptop, members), ENTRY, fields("sk-1"));
+    expect((await readEntry(doc, contextOf(phone, members), ENTRY)).kind).toBe("locked");
 
     doc = await maintain(doc, contextOf(phone, members));
     doc = await maintain(doc, contextOf(laptop, members));
-    const read = await readEntry(doc, contextOf(phone, members), SONIOX);
+    const read = await readEntry(doc, contextOf(phone, members), ENTRY);
     expect(read.kind === "open" && read.payload.fields["$default"]).toEqual({ type: "secret", value: "sk-1" });
   });
 
   test("the document carries no plaintext secret", async () => {
     const laptop = await testDevice();
     let doc = await maintain(EMPTY_VAULT, contextOf(laptop, [laptop]));
-    doc = await writeEntry(doc, contextOf(laptop, [laptop]), SONIOX, fields("sk-plaintext-marker"));
+    doc = await writeEntry(doc, contextOf(laptop, [laptop]), ENTRY, fields("sk-plaintext-marker"));
     expect(JSON.stringify(doc)).not.toContain("sk-plaintext-marker");
-    expect(JSON.stringify(doc)).not.toContain(SONIOX);
+    expect(JSON.stringify(doc)).not.toContain(ENTRY);
   });
 });
 
@@ -45,7 +45,7 @@ describe("records from outside the current membership", () => {
     const [laptop, phone] = [await testDevice(), await testDevice()];
     const members = [laptop, phone];
     let doc = await maintain(EMPTY_VAULT, contextOf(laptop, members));
-    doc = await writeEntry(doc, contextOf(laptop, members), SONIOX, fields("sk-1"));
+    doc = await writeEntry(doc, contextOf(laptop, members), ENTRY, fields("sk-1"));
     doc = await maintain(doc, contextOf(phone, members));
     const tier = resolveVault(doc, contextOf(phone, members)).tier;
     if (tier === undefined) throw new Error("expected a tier");
@@ -67,7 +67,7 @@ describe("records from outside the current membership", () => {
       ...doc,
       wraps: { ...doc.wraps, [tier.id]: { [phone.signPub]: { [laptop.signPub]: signed } } },
     };
-    expect((await readEntry(tampered, contextOf(phone, members), SONIOX)).kind).toBe("locked");
+    expect((await readEntry(tampered, contextOf(phone, members), ENTRY)).kind).toBe("locked");
     expect(planted.publicKey).not.toEqual(tier.publicKey);
   });
 });
@@ -77,11 +77,11 @@ describe("rollback", () => {
     const laptop = await testDevice();
     const ctx = contextOf(laptop, [laptop]);
     let doc = await maintain(EMPTY_VAULT, ctx);
-    const first = await writeEntry(doc, ctx, SONIOX, fields("sk-1"));
-    doc = await writeEntry(first, ctx, SONIOX, fields("sk-2"));
-    const latest = await readEntry(doc, ctx, SONIOX);
+    const first = await writeEntry(doc, ctx, ENTRY, fields("sk-1"));
+    doc = await writeEntry(first, ctx, ENTRY, fields("sk-2"));
+    const latest = await readEntry(doc, ctx, ENTRY);
     expect(latest.kind === "open" && latest.rev).toBe(2);
-    expect((await readEntry(first, ctx, SONIOX)).kind).toBe("rolled-back");
+    expect((await readEntry(first, ctx, ENTRY)).kind).toBe("rolled-back");
   });
 
   test("a stale copy from before a rotation does not make the device start a new vault over it", async () => {
@@ -89,7 +89,7 @@ describe("rollback", () => {
     let stale = await maintain(EMPTY_VAULT, contextOf(laptop, [laptop, lost]));
     stale = await maintain(stale, contextOf(lost, [laptop, lost]));
     stale = await maintain(stale, contextOf(laptop, [laptop, lost]));
-    stale = await writeEntry(stale, contextOf(laptop, [laptop, lost]), SONIOX, fields("sk-1"));
+    stale = await writeEntry(stale, contextOf(laptop, [laptop, lost]), ENTRY, fields("sk-1"));
     const rotated = await maintain(stale, contextOf(laptop, [laptop]));
     expect(resolveVault(rotated, contextOf(laptop, [laptop])).tier?.gen).toBe(2);
 
@@ -107,7 +107,7 @@ describe("revoking a member", () => {
     doc = await maintain(doc, contextOf(phone, all));
     doc = await maintain(doc, contextOf(lost, all));
     doc = await maintain(doc, contextOf(laptop, all));
-    doc = await writeEntry(doc, contextOf(laptop, all), SONIOX, fields("sk-1"));
+    doc = await writeEntry(doc, contextOf(laptop, all), ENTRY, fields("sk-1"));
     const before = resolveVault(doc, contextOf(laptop, all)).tier?.gen;
 
     const remaining = [laptop, phone];
@@ -116,9 +116,9 @@ describe("revoking a member", () => {
     expect(after?.gen).toBe((before ?? 0) + 1);
     expect(after === undefined ? undefined : doc.wraps[after.id]?.[lost.signPub]).toBeUndefined();
 
-    const phoneRead = await readEntry(doc, contextOf(phone, remaining), SONIOX);
+    const phoneRead = await readEntry(doc, contextOf(phone, remaining), ENTRY);
     expect(phoneRead.kind === "open" && phoneRead.payload.needsRotation).toBe(true);
-    expect((await readEntry(doc, contextOf(lost, all), SONIOX)).kind).not.toBe("open");
+    expect((await readEntry(doc, contextOf(lost, all), ENTRY)).kind).not.toBe("open");
   });
 
   test("a tier generation signed by a member who was later revoked is not trusted", async () => {
@@ -134,7 +134,7 @@ describe("copies on two machines", () => {
     const [laptop, phone] = [await testDevice(), await testDevice()];
     const members = [laptop, phone];
     const base = await maintain(EMPTY_VAULT, contextOf(laptop, members));
-    const onA = await writeEntry(base, contextOf(laptop, members), SONIOX, fields("sk-1"));
+    const onA = await writeEntry(base, contextOf(laptop, members), ENTRY, fields("sk-1"));
     const onB = await maintain(base, contextOf(phone, members));
     const ab = mergeVaults(onA, onB, MESH);
     expect(ab).toEqual(mergeVaults(onB, onA, MESH));

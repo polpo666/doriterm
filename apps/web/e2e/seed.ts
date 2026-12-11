@@ -1,7 +1,7 @@
 // Demo terminals for screenshot captures: an idle prompt and three agents reporting OSC 7501 status, each in the space
 // its `space` label names. A terminal's directory alone no longer names its space: adoption (#404) reads the label,
 // then the space whose folder holds the directory, then Home, so the label is what puts the demo in doriface and website.
-// The prompt reports idle too (IDLE_SHELL): the Agents list the voice captures open it from lists no bare shell (#3408).
+// The prompt reports idle too (IDLE_SHELL): the Agents list shows no bare shell (#3408).
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { IDLE_SHELL } from "./agents.ts";

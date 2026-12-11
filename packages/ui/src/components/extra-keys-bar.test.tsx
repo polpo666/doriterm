@@ -52,28 +52,18 @@ const pinned = (markup: string): string => markup.slice(markup.indexOf('aria-lab
 describe("the input card's toggle (#3359)", () => {
   const esc = { id: "esc", label: "esc", name: "Escape" };
 
-  test("stays pinned in Actions before the mic and the keyboard when onInputBox is provided", () => {
-    const markup = renderToStaticMarkup(
-      <ExtraKeysBar
-        keys={[esc]}
-        onInputBox={() => undefined}
-        inputBox
-        mic={<button type="button" aria-label="Dictate" />}
-      />,
-    );
+  test("stays pinned in Actions before the keyboard when onInputBox is provided", () => {
+    const markup = renderToStaticMarkup(<ExtraKeysBar keys={[esc]} onInputBox={() => undefined} inputBox />);
     expect([...pinned(markup).matchAll(/aria-label="([^"]+)"/g)].map((match) => match[1])).toEqual([
       "Actions",
       "Type in a field",
-      "Dictate",
       "Hide keyboard",
     ]);
     expect(markup).toContain('aria-label="Type in a field" aria-pressed="true"');
   });
 
   test("omits Type in a field when onInputBox is not provided", () => {
-    const markup = renderToStaticMarkup(
-      <ExtraKeysBar keys={[esc]} mic={<button type="button" aria-label="Dictate" />} />,
-    );
+    const markup = renderToStaticMarkup(<ExtraKeysBar keys={[esc]} />);
     expect(markup).not.toContain('aria-label="Type in a field"');
   });
 });

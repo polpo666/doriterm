@@ -30,15 +30,6 @@ describe("web client relay traffic opt-in (#3463)", () => {
     expect(resolveRelayTraffic({}, storage)).toBeUndefined();
   });
 
-  test("precedence is desktop bridge > query string > localStorage", () => {
-    const storage = memoryStorage();
-    storage.setItem(RELAY_TRAFFIC_STORAGE_KEY, "internal");
-    expect(resolveRelayTraffic({ location: { search: "?traffic=test" } }, storage)).toBe("test");
-    expect(
-      resolveRelayTraffic({ doriface: { relayTraffic: "internal" }, location: { search: "?traffic=test" } }, storage),
-    ).toBe("internal");
-  });
-
   test("ignores unrecognized values", () => {
     const storage = memoryStorage();
     expect(captureRelayTraffic("?traffic=bogus", storage)).toBeUndefined();

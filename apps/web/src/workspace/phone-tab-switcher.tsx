@@ -34,7 +34,7 @@ const SESSION_ACTIONS = "[data-titlebar] [data-session-actions]";
  * The phone terminal's tabs control, in its header as the Herdr app keeps its tab count (#2879): the tab's place in its
  * space (`n/m`), and one tap opens the switch sheet of every space and its tabs. It replaces the bottom tabs bar (#466),
  * whose row and home inset cost the terminal about five rows. On a portrait phone (under 430 px) the header keeps the
- * title's room and the mic, so the chip is not drawn and the session sheet's Tabs row opens the same sheet.
+ * title's room, so the chip is not drawn and the session sheet's Tabs row opens the same sheet.
  */
 export function PhoneTabsChip(props: {
   readonly terminals: readonly Session[];

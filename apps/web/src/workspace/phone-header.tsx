@@ -36,7 +36,7 @@ export interface PhoneHeaderProps {
   readonly onBack: () => void;
   /** Opens another session, as the session sheet's "next agent that needs you" does. */
   readonly onOpen: (address: string) => void;
-  /** One more header control before the switch, such as the mic (#227). */
+  /** One more header control before the switch. */
   readonly action?: ReactNode;
   /** The workspace's connection while it is open, so the second line can say when the terminal's machine is away. */
   readonly connection?: HcConnection | undefined;

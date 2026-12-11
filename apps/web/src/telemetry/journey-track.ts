@@ -1,12 +1,10 @@
 import { sessionResumedAttributes } from "./connection-observer.ts";
-import { desktopBridge } from "../desktop/bridge.ts";
 import { noticeProvider } from "./environment.ts";
 import {
   type AnsweredPrompt,
   type AttentionAnswer,
   attentionAttributes,
   attentionOf,
-  hostStartAttributes,
   type NotificationStep,
   notificationAttributes,
   type OnboardingStep,
@@ -26,10 +24,6 @@ export function trackOnboardingStep(step: OnboardingStep): void {
   sendTelemetry("omo.doriterm_onboarding_step", onboardingAttributes(step, onboardingClock.elapsedS(), offline))
     .then((queued) => (queued ? onboardingClock.stepQueued(askedAt) : undefined))
     .catch(reportError);
-}
-
-export function trackHostStart(failureCode: string | null, durationMs: number, attempt: number): void {
-  trackTelemetry("omo.doriterm_host_start_result", hostStartAttributes(failureCode, durationMs, attempt));
 }
 
 export function trackScanResult(end: ScanEnd, durationMs: number): void {
@@ -52,18 +46,11 @@ export function trackPromptAnswered(answered: AnsweredPrompt): void {
 
 export function trackNotificationStep(step: NotificationStep): void {
   if (step === "tapped") usageDay.add("notices_tapped");
-  trackTelemetry(
-    "omo.doriterm_notification_step",
-    notificationAttributes(step, noticeProvider(desktopBridge() !== null)),
-  );
+  trackTelemetry("omo.doriterm_notification_step", notificationAttributes(step, noticeProvider()));
 }
 
 export function trackSessionResumed(path: "relay" | "direct" | "loopback"): void {
   trackTelemetry("omo.doriterm_session_connected", sessionResumedAttributes(path));
-}
-
-export function trackBrowserLoad(): void {
-  usageDay.add("browser_loads");
 }
 
 export function trackAgentTerminals(count: number): void {

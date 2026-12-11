@@ -19,9 +19,8 @@ export type PaletteRun = {
   readonly space?: string;
   /** A new name (tab.rename, space.new, space.rename). */
   readonly name?: string;
-  /** app.open_file: the file; app.open_browser: the page. */
+  /** The file opened by app.open_file. */
   readonly path?: string;
-  readonly url?: string;
   /** The folder a new shell starts in (tab.new, pane.split:*). */
   readonly folder?: string;
   readonly on?: string;
@@ -40,7 +39,6 @@ const OWN_VIEW = "it changes only one device's own view, which no document the a
 const ACTIONS: readonly PaletteAction[] = [
   { id: "tab.new", label: "New tab" },
   { id: "app.open_file", label: "Open file" },
-  { id: "app.open_browser", label: "Open browser" },
   { id: "app.open_files", label: "Open Files" },
   { id: "pane.split:right", label: "Split right" },
   { id: "pane.split:down", label: "Split down" },
@@ -74,7 +72,6 @@ const ACTIONS: readonly PaletteAction[] = [
   { id: "space.next", label: "Next space", instead: OWN_VIEW },
   { id: "space.prev", label: "Previous space", instead: OWN_VIEW },
   { id: "space.new", label: "New space" },
-  { id: "voice.dictate", label: "Dictate", instead: OWN_VIEW },
   {
     id: "terminal.search",
     label: "Find in terminal",
@@ -146,13 +143,6 @@ export const paletteApi = (
       panes.open({
         kind: "viewer",
         path: need(given, "path", "app.open_file"),
-        ...beside(given),
-        ...where(given),
-      }),
-    "app.open_browser": (given) =>
-      panes.open({
-        kind: "browser",
-        url: need(given, "url", "app.open_browser"),
         ...beside(given),
         ...where(given),
       }),

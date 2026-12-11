@@ -1,8 +1,7 @@
 import type { HcConnection } from "@doriface/client";
 import type { Axis } from "@doriface/protocol/layout";
-import type { PaneGrant } from "../browser/use-agent-grant.ts";
 import type { JsonObject } from "@doriface/protocol";
-import { memo, useCallback, useRef, type ReactNode } from "react";
+import { memo, useCallback, useRef } from "react";
 import type { TerminalEnd } from "../terminal/terminal-end.ts";
 import type { Session } from "./model.ts";
 import { Pane } from "./pane.tsx";
@@ -42,10 +41,7 @@ export interface PaneSlotProps {
   readonly zoomed: boolean;
   readonly actions: PaneActions;
   readonly sends: PaneSends;
-  readonly dock: ReactNode;
   readonly onGrab: Parameters<typeof Pane>[0]["onGrab"];
-  /** An agent's request to drive this browser pane, from the machine's `doriterm.ui` (#3207). */
-  readonly grant?: PaneGrant | null;
   /** The agent driving this pane, by the name its hold gives, whatever the pane shows; null when the person drives it. */
   readonly driver?: string | null;
 }
@@ -66,9 +62,7 @@ function PaneSlot(props: PaneSlotProps) {
     zoomed,
     actions,
     sends,
-    dock,
     onGrab,
-    grant = null,
     driver: driverName = null,
   } = props;
   const onTakeBack = useCallback(() => actions.takeBack(tab, pane), [actions, tab, pane]);
@@ -95,7 +89,6 @@ function PaneSlot(props: PaneSlotProps) {
         onClose={onClose}
         onEnded={actions.ended}
         onPort={sends.onPort(terminal.address)}
-        dock={dock}
         onGrab={onGrab}
         driver={driver}
       />
@@ -127,7 +120,6 @@ function PaneSlot(props: PaneSlotProps) {
     titled: split,
     actions,
     sends,
-    grant,
     focus: take,
   };
   const kind = paneKindOf(mod, panel);

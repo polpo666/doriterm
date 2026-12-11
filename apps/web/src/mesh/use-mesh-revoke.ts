@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { HOST_TOOL, mcpRequester, openBrowserMcp } from "../connection/browser-mcp.ts";
 import { isConfigured, type ConnectionSettings } from "../connection/settings.ts";
 import { useConnectionSettings } from "../connection/store.ts";
-import { desktopMeshRevoke, type MeshRevoke, revokeAnswerOf } from "../desktop/mesh-revoke.ts";
+import { type MeshRevoke, revokeAnswerOf } from "../mesh/mesh-revoke.ts";
 
 /** A revoke is signed and pushed to the members the host reaches; the page waits no longer than the shell does. */
 const REVOKE_TIMEOUT_MS = 30_000;
@@ -44,14 +44,11 @@ function mcpMeshRevoke(settings: ConnectionSettings): MeshRevoke {
 }
 
 /**
- * How this page disconnects a mesh member (#3439): through this computer's own host in the desktop app, else through
- * the paired host's MCP tool; null for a page that reaches its host neither way (a view member, a loopback browser).
+ * How this page disconnects a mesh member (#3439): through the paired host's MCP tool; null for a page that reaches its host neither way (a view member, a loopback browser).
  */
 export function useMeshRevoke(): MeshRevoke | null {
   const settings = useConnectionSettings();
   return useMemo(() => {
-    const desktop = desktopMeshRevoke();
-    if (desktop !== null) return desktop;
     if (settings.mode !== "relay" || settings.viewMember || !isConfigured(settings)) return null;
     return mcpMeshRevoke(settings);
   }, [settings]);

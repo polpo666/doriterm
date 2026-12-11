@@ -383,12 +383,6 @@ export const PLAN_PROMPT: ApprovalPrompt = {
   cancel: { key: "esc", label: "Cancel" },
 };
 
-/** A Korean and an English sentence, as the dictation acceptance criteria ask. */
-export const VOICE_TRANSCRIPT = "마이그레이션 롤백 스크립트부터 보여줘. Then run the db tests again.";
-
-/** What the recognizer has heard so far, mid-sentence, for a still frame of listening. */
-export const VOICE_HEARD = "마이그레이션 롤백 스크립트부터 보여줘. Then run the";
-
 interface SampleMcpClient {
   readonly id: string;
   readonly name: string;

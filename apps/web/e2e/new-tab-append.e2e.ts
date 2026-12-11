@@ -9,24 +9,8 @@ import { domOrder, tabs } from "./tab-strip.ts";
 
 test.use({ serviceWorkers: "block", viewport: { width: 1440, height: 900 }, macPage: true });
 
-for (const entry of ["plus", "Cmd+T", "palette", "browser", "devices"] as const) {
+for (const entry of ["plus", "Cmd+T", "palette", "devices"] as const) {
   test(`${entry} appends a selected tab after A, B, C while A is focused (#3424)`, async ({ page }, info) => {
-    if (entry === "browser") {
-      // Expose the desktop-only menu; this spec tests real layout writes, not native web-view rendering.
-      await page.addInitScript(() => {
-        Object.assign(window, {
-          doriface: {
-            browser: {
-              show: () => Promise.resolve(),
-              hide: () => Promise.resolve(),
-              close: () => Promise.resolve(),
-              command: () => Promise.resolve(),
-              onState: () => () => undefined,
-            },
-          },
-        });
-      });
-    }
     seedLayout(
       ["A", "B", "C"].map((id) => ({
         id,
@@ -51,10 +35,9 @@ for (const entry of ["plus", "Cmd+T", "palette", "browser", "devices"] as const)
         await page.getByRole("combobox").fill("New tab");
         await page.getByRole("option", { name: /^New tab/ }).click();
         break;
-      case "browser":
       case "devices":
         await page.getByRole("button", { name: "New tab", exact: true }).click();
-        await page.getByRole("menuitem", { name: entry === "browser" ? /^Browser/ : /^Devices/ }).click();
+        await page.getByRole("menuitem", { name: /^Devices/ }).click();
         break;
     }
 

@@ -6,7 +6,7 @@
  * nothing is written or deleted.
  *
  * Usage: bun .github/scripts/changelog-assemble.ts [<version>] [--date YYYY-MM-DD]
- * The version defaults to apps/desktop/package.json's, the date to today (UTC).
+ * The version defaults to package.json's, the date to today (UTC).
  */
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,11 +20,11 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function desktopVersion(): string {
-  const manifest: unknown = JSON.parse(readFileSync(join(ROOT, "apps", "desktop", "package.json"), "utf8"));
+function declaredVersion(): string {
+  const manifest: unknown = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const version: unknown =
     typeof manifest === "object" && manifest !== null ? Reflect.get(manifest, "version") : undefined;
-  if (typeof version !== "string") fail("apps/desktop/package.json has no version");
+  if (typeof version !== "string") fail("package.json has no version");
   return version;
 }
 
@@ -36,7 +36,7 @@ if (date === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(date) || positional.length
   console.error(USAGE);
   process.exit(2);
 }
-const requested = positional[0] ?? desktopVersion();
+const requested = positional[0] ?? declaredVersion();
 const version = requested.startsWith("v") ? requested.slice(1) : requested;
 
 const changelogPath = join(ROOT, "CHANGELOG.md");

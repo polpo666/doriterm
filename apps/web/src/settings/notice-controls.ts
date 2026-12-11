@@ -16,22 +16,13 @@ export interface NoticeControls {
   readonly running: NoticeAction | "test" | null;
 }
 
-export function noticeControls(view: Pick<PushView, "on" | "busy" | "permission">, desktop: boolean): NoticeControls {
+export function noticeControls(view: Pick<PushView, "on" | "busy" | "permission">): NoticeControls {
   const blocked = view.permission === "denied";
   const editable = view.on && view.busy === null;
   const running =
     view.busy === "check-again" || view.busy === "turn-on" || view.busy === "turn-off" || view.busy === "test"
       ? view.busy
       : null;
-  // Nothing can be shown while the OS refuses: the remedy, and a way to turn them off, are all that is left to do.
-  if (desktop && blocked) {
-    return {
-      actions: view.on ? ["check-again", "turn-off"] : ["check-again"],
-      turnOnDisabled: false,
-      editable: false,
-      running,
-    };
-  }
   if (view.on) return { actions: ["turn-off"], turnOnDisabled: false, editable, running };
   return { actions: ["turn-on"], turnOnDisabled: view.busy !== null || blocked, editable, running };
 }

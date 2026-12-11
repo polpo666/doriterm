@@ -1,12 +1,9 @@
 import { SegmentedControl, SettingRow } from "@doriface/ui";
-import { desktopBrowser } from "../browser/browser-bridge.ts";
-import { desktopBridge } from "../desktop/bridge.ts";
 import {
   LINK_KINDS,
+  LINK_TARGETS,
   linkTargetStore,
   targetLabel,
-  targetsFor,
-  usableTarget,
   useLinkTargets,
   type LinkKind,
   type LinkTarget,
@@ -30,24 +27,18 @@ const KIND_TEXT: Readonly<Record<LinkKind, { readonly title: string; readonly de
  */
 export function LinksSection() {
   const targets = useLinkTargets();
-  const desktop = desktopBridge() !== null;
-  const panes = desktopBrowser() !== null;
   return (
     <>
       {LINK_KINDS.map((kind) => (
         <SettingRow
           key={kind}
           title={KIND_TEXT[kind].title}
-          description={
-            kind === "web" && panes
-              ? `${KIND_TEXT[kind].description} Add Shift to open one in the system browser.`
-              : KIND_TEXT[kind].description
-          }
+          description={KIND_TEXT[kind].description}
           control={
             <SegmentedControl<LinkTarget>
               label={`${KIND_TEXT[kind].title} open in`}
-              options={targetsFor(kind, panes).map((value) => ({ value, label: targetLabel(kind, value, desktop) }))}
-              value={usableTarget(kind, targets[kind], panes)}
+              options={LINK_TARGETS.map((value) => ({ value, label: targetLabel(kind, value) }))}
+              value={targets[kind]}
               onValueChange={(target) => linkTargetStore.set(kind, target)}
             />
           }

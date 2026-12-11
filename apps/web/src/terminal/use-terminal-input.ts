@@ -10,7 +10,6 @@ import { machineLines } from "./machine-lines.ts";
 import { pasteInto } from "./terminal-port.ts";
 import { quotePaths } from "./paste-files.ts";
 import { sendFiles } from "./file-send.ts";
-import { desktopHolder } from "../desktop/local-files.ts";
 import { scrollTerminal } from "./terminal-scroll.tsx";
 import type { TerminalInput } from "./terminal-view-props.ts";
 import { unsentInput } from "./unsent-notice.ts";
@@ -151,16 +150,13 @@ export function useTerminalInput(sources: InputSources): TerminalInputPath {
   // left there and pasted as a reference (#3224).
   const pasteFiles = useCallback(
     (files: readonly File[]): void => {
-      const holderOf = desktopHolder();
-      void sendFiles(latestConnection.current, address, files, holderOf === null ? {} : { holderOf }).then(
-        ({ texts, refused, notes }) => {
-          for (const why of refused) toasts.add({ type: "warning", title: why });
-          for (const note of notes) toasts.add({ title: note });
-          const element = handle.current?.instance?.element;
-          if (texts.length > 0 && element !== undefined) pasteInto(element, quotePaths(texts));
-          return texts;
-        },
-      );
+      void sendFiles(latestConnection.current, address, files).then(({ texts, refused, notes }) => {
+        for (const why of refused) toasts.add({ type: "warning", title: why });
+        for (const note of notes) toasts.add({ title: note });
+        const element = handle.current?.instance?.element;
+        if (texts.length > 0 && element !== undefined) pasteInto(element, quotePaths(texts));
+        return texts;
+      });
     },
     [address, toasts, handle],
   );

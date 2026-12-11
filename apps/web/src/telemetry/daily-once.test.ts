@@ -60,10 +60,10 @@ describe("DailyOnce", () => {
   test("keys are marked apart, in one stored object", async () => {
     const storage = memoryStorage();
     const daily = new DailyOnce(storage, () => LATE);
-    await daily.send("feature:dictation", async () => true);
+    await daily.send("feature:browser_pane", async () => true);
     await daily.send("feature:keys_bar", async () => true);
     expect(JSON.parse(storage.data.get(TELEMETRY_DAILY_KEY) ?? "")).toEqual({
-      "feature:dictation": "2026-12-09",
+      "feature:browser_pane": "2026-12-09",
       "feature:keys_bar": "2026-12-09",
     });
   });

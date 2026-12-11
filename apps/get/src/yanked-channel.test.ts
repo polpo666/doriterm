@@ -6,7 +6,7 @@ const get = (h: Harness, path: string, headers: Record<string, string> = {}): Pr
   route(new Request(`https://get.doriterm.com${path}`, { headers }), h.ctx);
 
 const CURL = { "User-Agent": "curl/8.7.1" };
-const PATHS = ["/dl/mac-arm64.dmg", "/dl/host-mac-arm64", "/dl/beta/mac-arm64.dmg", "/install.sh", "/beta/install.sh"];
+const PATHS = ["/dl/host-mac-arm64", "/dl/beta/host-mac-arm64", "/install.sh", "/beta/install.sh"];
 
 function allYanked(previous: string | undefined): Harness {
   const h = harness();

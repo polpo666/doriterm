@@ -19,56 +19,48 @@ function must<T>(value: T | undefined, what: string): T {
   return value;
 }
 
-const desktop = must(release.jobs["desktop"], "desktop job");
-const HOST = "apps/desktop/dist/host/${{ matrix.os }}-${{ matrix.arch }}/doriface-host";
+const host = must(release.jobs["host"], "host job");
+const HOST = "apps/host/dist/${{ matrix.os }}-${{ matrix.arch }}/doriface-host";
 
 const stepIndex = (job: Job, predicate: (step: Step) => boolean): number => job.steps.findIndex(predicate);
 const runsOnMac = (step: Step): boolean => step.if === "matrix.os == 'mac'" || step.if === "matrix.os != 'win'";
 
-test("a mac desktop job uploads only the dmg and zip electron-builder signs, and the standalone host", () => {
-  const macFiles = (desktop.strategy?.matrix?.include ?? []).filter((row) => row.os === "mac").map((row) => row.files);
-  expect(macFiles).toEqual(["dmg zip", "dmg zip"]);
-  const collect = desktop.steps.find((step) => step.name === "Collect the standalone host");
-  expect(collect?.run).toContain(`cp "${HOST}" `);
-});
-
 test("the standalone host is signed, notarized and assessed before it is collected", () => {
-  const sign = stepIndex(desktop, (step) => step.run?.includes("macos-sign-binary.sh") ?? false);
-  const assess = stepIndex(desktop, (step) => step.run?.includes("macos-assess-binary.sh") ?? false);
-  const collect = stepIndex(desktop, (step) => step.name === "Collect the standalone host");
+  const sign = stepIndex(host, (step) => step.run?.includes("macos-sign-binary.sh") ?? false);
+  const assess = stepIndex(host, (step) => step.run?.includes("macos-assess-binary.sh") ?? false);
+  const collect = stepIndex(host, (step) => step.name === "Collect the standalone host");
   expect({ sign: sign >= 0, assess: assess >= 0 }).toEqual({ sign: true, assess: true });
   expect(sign).toBeLessThan(assess);
   expect(assess).toBeLessThan(collect);
 
-  const signStep = must(desktop.steps[sign], "signing step");
+  const signStep = must(host.steps[sign], "signing step");
   expect(runsOnMac(signStep)).toBe(true);
   expect(signStep.env?.["HOST"]).toBe(HOST);
   expect(signStep.run).toContain(
-    'bash .github/scripts/macos-sign-binary.sh "$HOST" apps/desktop/build/entitlements.host.mac.plist',
+    'bash .github/scripts/macos-sign-binary.sh "$HOST" apps/host/install/entitlements.mac.plist',
   );
   expect(signStep.run).toContain('bash .github/scripts/macos-notarize.sh "$HOST"');
   // The notary key is written before this step and forgotten after it.
-  const keyWritten = stepIndex(desktop, (step) => step.name === "App Store Connect API key");
-  const keyForgotten = stepIndex(desktop, (step) => step.name === "Forget the App Store Connect API key");
+  const keyWritten = stepIndex(host, (step) => step.name === "App Store Connect API key");
+  const keyForgotten = stepIndex(host, (step) => step.name === "Forget the App Store Connect API key");
   expect(keyWritten).toBeLessThan(sign);
   expect(sign).toBeLessThan(keyForgotten);
 
-  const assessStep = must(desktop.steps[assess], "assessment step");
+  const assessStep = must(host.steps[assess], "assessment step");
   expect(runsOnMac(assessStep)).toBe(true);
   expect(assessStep.run).toContain(`macos-assess-binary.sh "${HOST}"`);
 });
 
 test("the mac smoke assesses the standalone host it downloads from the draft release", () => {
-  const smoke = must(release.jobs["smoke-mac"], "smoke-mac job");
+  const smoke = must(release.jobs["smoke-host"], "smoke-host job");
   const download = smoke.steps.find((step) => step.run?.includes("gh release download"));
-  expect(download?.run).toContain('--pattern "$host"');
-  expect(download?.run).toContain("host=doriface-host-mac-arm64");
+  expect(download?.run).toContain('--pattern "$HOST"');
   const assess = smoke.steps.find((step) => step.run?.includes("macos-assess-binary.sh"));
-  expect(assess?.run).toContain('macos-assess-binary.sh" doriface-host-mac-arm64');
+  expect(assess?.run).toContain('macos-assess-binary.sh "$RUNNER_TEMP/dl/$HOST"');
 });
 
 test("the host is signed under the hardened runtime with entitlements that let bun JIT", () => {
-  const plist = readFileSync(join(ROOT, "apps", "desktop", "build", "entitlements.host.mac.plist"), "utf8");
+  const plist = readFileSync(join(ROOT, "apps", "host", "install", "entitlements.mac.plist"), "utf8");
   expect(plist).toMatch(/<key>com\.apple\.security\.cs\.allow-jit<\/key>\s*<true\/>/);
   expect(plist).not.toContain("com.apple.security.app-sandbox");
   const sign = readFileSync(join(SCRIPTS, "macos-sign-binary.sh"), "utf8");

@@ -3,7 +3,7 @@ import type { KeyProtection } from "./context.ts";
 import type { EntryDraft, Keyholder, TierHandle } from "./keyholder.ts";
 
 /**
- * The keyholder's calls as plain data, for a boundary that copies messages (Electron IPC, a Worker's postMessage).
+ * The keyholder's calls as plain data, for a boundary that copies messages (a Worker's postMessage).
  * A handle crosses as its id; the key it names stays with the serving side.
  */
 export type KeyholderRequest =

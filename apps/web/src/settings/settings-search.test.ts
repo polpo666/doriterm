@@ -13,7 +13,7 @@ describe("searching across settings (#1460)", () => {
     ["relay", ["device"]],
     ["shortcut", ["keyboard", "keybindings"]],
     ["push", ["notifications"]],
-    ["dictation", ["voice"]],
+    ["dictation", []],
     ["invite", ["machines"]],
     ["skill", ["machines"]],
     ["approval", ["machines"]],

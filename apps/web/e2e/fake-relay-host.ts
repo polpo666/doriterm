@@ -22,7 +22,7 @@ import { requestControl } from "../../host/src/control.ts";
 import { DeviceStore } from "../../host/src/state/devices.ts";
 import { pendingFromWire } from "../../host/src/state/pairing.ts";
 import { loadHostIdentity } from "../../host/src/state/host-keys.ts";
-import { pairingArtifact } from "../../host/src/pair-link.ts";
+import { meshInviteLink } from "../../host/src/pair-link.ts";
 import { isJsonObject } from "@doriface/protocol";
 
 const started = Date.now();
@@ -194,7 +194,7 @@ try {
         await requestControl(stateDir, { op: "mesh-pair", auto: line === "mesh-link-auto" }),
       );
       const identity = loadHostIdentity(stateDir);
-      const artifact = pairingArtifact(
+      const link = meshInviteLink(
         {
           hostId: identity.hostId,
           noiseStaticPub: identity.noise.publicKey,
@@ -205,7 +205,7 @@ try {
         },
         webOrigin,
       );
-      say({ link: artifact.url, code: offer.code });
+      say({ link, code: offer.code });
     } else if (line === "members") {
       const status = await requestControl(stateDir, { op: "mesh-status" });
       // A host in no mesh answers null: since #1635 a first join that is refused or never completed leaves no mesh at all.

@@ -57,7 +57,6 @@ async function stopIfServing(socket: string): Promise<boolean> {
 const places = [
   { name: "the host package", cwd: join(APPS, "host"), dir: "./src/testing/fixtures" },
   { name: "a folder inside it, where no bunfig is read", cwd: join(APPS, "host/src"), dir: "./testing/fixtures" },
-  { name: "the desktop package", cwd: join(APPS, "desktop"), dir: "./test/fixtures" },
 ] as const;
 
 test.each(places)("a run from $name leaves no scratch dir behind (#153)", async ({ cwd, dir }) => {

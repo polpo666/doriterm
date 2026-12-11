@@ -1,5 +1,4 @@
 import {
-  type EntryRead,
   holderMemory,
   strangerMemory,
   type Keyholder,
@@ -7,18 +6,13 @@ import {
   maintain,
   openersOf,
   type MemberSigner,
-  readEntry,
   resolveVault,
   type VaultContext,
   type VaultDoc,
-  writeEntry,
 } from "@doriface/vault";
 import { RevisionLedger } from "typevault/core";
 import type { KeyValueStore } from "../storage/idb.ts";
 import { syncVault, type VaultReplica } from "./vault-sync.ts";
-
-export const SONIOX_ENTRY = "soniox";
-export const SONIOX_DEFAULTS = { model: "stt-rt-v6", baseUrl: "https://api.soniox.com" } as const;
 
 export interface MeshMember {
   readonly mesh: string;
@@ -46,22 +40,6 @@ export interface MeshVaultDeps {
   readonly now: () => string;
 }
 
-/** What Settings shows about the Soniox key: never the key itself. */
-export type SonioxView =
-  | { readonly kind: "none" }
-  | { readonly kind: "locked" }
-  | { readonly kind: "rolled-back" }
-  | {
-      readonly kind: "saved";
-      readonly model: string;
-      readonly baseUrl: string;
-      readonly rev: number;
-      /** How many member devices hold a key to it now. */
-      readonly openers: number;
-      /** A device that could open it was removed: the key should be replaced at Soniox. */
-      readonly replace: boolean;
-    };
-
 export interface VaultMember {
   readonly signPub: string;
   readonly protection: KeyProtection;
@@ -73,21 +51,14 @@ export interface MeshVaultSnapshot {
   /** `joining`: connected, while this device is not (yet) in the selected machine's mesh (`admission.ts` says why). */
   readonly phase: "loading" | "joining" | "offline" | "ready" | "failed";
   readonly message?: string;
-  readonly soniox: SonioxView;
   readonly members: readonly VaultMember[];
   readonly protection: KeyProtection | undefined;
-}
-
-export interface SonioxKey {
-  readonly apiKey: string;
-  readonly model: string;
-  readonly baseUrl: string;
 }
 
 const LEDGER = "vault-ledger";
 const HOLDERS = "vault-holders";
 const STRANGERS = "vault-strangers";
-const INITIAL: MeshVaultSnapshot = { phase: "loading", soniox: { kind: "none" }, members: [], protection: undefined };
+const INITIAL: MeshVaultSnapshot = { phase: "loading", members: [], protection: undefined };
 
 function ledgerOf(value: unknown): Record<string, number> {
   if (typeof value !== "object" || value === null) return {};
@@ -112,22 +83,14 @@ function holdersOf(value: unknown): Record<string, string[]> {
   );
 }
 
-const text = (read: EntryRead & { kind: "open" }, field: string, fallback: string): string => {
-  const value = read.payload.fields[field]?.value;
-  return typeof value === "string" && value !== "" ? value : fallback;
-};
-
 /**
  * This device's view of the mesh vault: syncs the `doriface-vault` document with every reachable machine, keeps the
- * vault (announcing this device, wrapping new members, rotating after a removal), and reads and writes the Soniox entry.
- * Decrypted values are returned to the caller only by `sonioxKey()`; the snapshot never holds one.
+ * vault by announcing this device, wrapping new members, and rotating after a removal.
  */
 export class MeshVault {
   readonly #deps: MeshVaultDeps;
   readonly #listeners = new Set<() => void>();
   #snapshot: MeshVaultSnapshot = INITIAL;
-  #doc: VaultDoc | undefined;
-  #docMesh: string | undefined;
   #ledger: RevisionLedger | undefined;
   #memory: ReturnType<typeof holderMemory> | undefined;
   #strangers: ReturnType<typeof strangerMemory> | undefined;
@@ -146,7 +109,7 @@ export class MeshVault {
   };
 
   sync(): Promise<void> {
-    return this.#round(async (doc, ctx) => maintain(doc, ctx));
+    return this.#round();
   }
 
   /**
@@ -155,35 +118,6 @@ export class MeshVault {
    */
   offline(): void {
     this.#set({ ...INITIAL, phase: "offline" });
-  }
-
-  /** Encrypts the Soniox entry on this device and writes it to every reachable machine; the key never leaves in clear. */
-  saveSoniox(key: SonioxKey): Promise<void> {
-    const fields = {
-      $default: { type: "secret", value: key.apiKey },
-      model: { type: "text", value: key.model },
-      base_url: { type: "text", value: key.baseUrl },
-    } as const;
-    return this.#round(async (doc, ctx) => writeEntry(await maintain(doc, ctx), ctx, SONIOX_ENTRY, fields), true);
-  }
-
-  /**
-   * The Soniox key in memory, for one dictation; undefined when there is none this device can open. A page that holds
-   * no copy for the selected mesh yet (nothing opened Settings since it loaded) syncs one first.
-   */
-  async sonioxKey(): Promise<SonioxKey | undefined> {
-    const before = (await this.#context())?.ctx;
-    if (before !== undefined && (this.#doc === undefined || this.#docMesh !== before.mesh)) await this.sync();
-    const ctx = (await this.#context())?.ctx;
-    // The document read last belongs to the mesh it was synced for; another mesh's selection does not open it.
-    if (this.#doc === undefined || ctx === undefined || this.#docMesh !== ctx.mesh) return undefined;
-    const read = await readEntry(this.#doc, ctx, SONIOX_ENTRY);
-    if (read.kind !== "open") return undefined;
-    return {
-      apiKey: text(read, "$default", ""),
-      model: text(read, "model", SONIOX_DEFAULTS.model),
-      baseUrl: text(read, "base_url", SONIOX_DEFAULTS.baseUrl),
-    };
   }
 
   async #context(): Promise<{ readonly ctx: VaultContext; readonly scope: VaultScope } | undefined> {
@@ -204,29 +138,26 @@ export class MeshVault {
     return { ctx, scope };
   }
 
-  async #round(step: (doc: VaultDoc, ctx: VaultContext) => Promise<VaultDoc>, rethrow = false): Promise<void> {
+  async #round(): Promise<void> {
     try {
       const scoped = await this.#context();
       if (scoped === undefined) return this.#set({ ...INITIAL, phase: "joining" });
       const { ctx, scope } = scoped;
-      const { doc } = await syncVault(await scope.replicas(), (merged) => step(merged, ctx), ctx.mesh);
-      this.#doc = doc;
-      this.#docMesh = ctx.mesh;
+      const { doc } = await syncVault(await scope.replicas(), (merged) => maintain(merged, ctx), ctx.mesh);
       if (this.#ledger?.dirty === true) {
         await this.#deps.storage.put(LEDGER, this.#ledger.snapshot());
         this.#ledger.saved();
       }
       if (this.#memory !== undefined) await this.#deps.storage.put(HOLDERS, this.#memory.snapshot());
       if (this.#strangers !== undefined) await this.#deps.storage.put(STRANGERS, this.#strangers.snapshot());
-      this.#set(await this.#view(doc, ctx));
+      this.#set(this.#view(doc, ctx));
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
       this.#set({ ...this.#snapshot, phase: "failed", message });
-      if (rethrow) throw cause;
     }
   }
 
-  async #view(doc: VaultDoc, ctx: VaultContext): Promise<MeshVaultSnapshot> {
+  #view(doc: VaultDoc, ctx: VaultContext): MeshVaultSnapshot {
     const resolved = resolveVault(doc, ctx);
     const { devices } = resolved;
     const holders = openersOf(doc, ctx, resolved);
@@ -236,21 +167,7 @@ export class MeshVault {
       self: device.signPub === ctx.self.signPub,
       opens: holders.has(device.signPub),
     }));
-    const read = await readEntry(doc, ctx, SONIOX_ENTRY);
-    const soniox: SonioxView =
-      read.kind === "open"
-        ? {
-            kind: "saved",
-            model: text(read, "model", SONIOX_DEFAULTS.model),
-            baseUrl: text(read, "base_url", SONIOX_DEFAULTS.baseUrl),
-            rev: read.rev,
-            openers: members.filter((member) => member.opens).length,
-            replace: read.payload.needsRotation === true,
-          }
-        : read.kind === "missing"
-          ? { kind: "none" }
-          : { kind: read.kind };
-    return { phase: "ready", soniox, members, protection: ctx.key.protection };
+    return { phase: "ready", members, protection: ctx.key.protection };
   }
 
   #set(next: MeshVaultSnapshot): void {

@@ -22,11 +22,7 @@ export function detectOsType(scope: object = globalThis): TelemetryOsType {
   return "other";
 }
 
-export function detectAppVersion(scope: object = globalThis): string {
-  const bridge: unknown = Reflect.get(scope, "doriface");
-  const desktopVersion: unknown =
-    typeof bridge === "object" && bridge !== null ? Reflect.get(bridge, "version") : undefined;
-  if (typeof desktopVersion === "string" && desktopVersion !== "") return safeServiceVersion(desktopVersion);
+export function detectAppVersion(): string {
   const envVersion = typeof import.meta.env === "object" ? String(import.meta.env["VITE_BUILD_VERSION"] ?? "") : "";
   return safeServiceVersion(envVersion);
 }
@@ -40,8 +36,7 @@ export function detectChannel(): string {
 }
 
 /** `omo.provider`: who delivers this surface's notices. */
-export function noticeProvider(desktop: boolean): "webpush" | "apns" | "fcm" | "desktop" {
-  if (desktop) return "desktop";
+export function noticeProvider(): "webpush" | "apns" | "fcm" {
   if (isNativeShell()) return Capacitor.getPlatform() === "android" ? "fcm" : "apns";
   return "webpush";
 }
