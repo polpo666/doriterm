@@ -32,11 +32,13 @@ import { motionsOf } from "./workspace/motion-target.ts";
 import { COVERED_SHADE, PARALLAX, type PeekBack, PeekContext } from "./workspace/push-stack.tsx";
 
 // Off the initial graph (budget B10): the gate pulls in the telemetry runtime, SDK, and schema.
-const ConsentGate = lazy(() =>
-  import("./telemetry/consent-gate.tsx").then((module) => ({ default: module.TelemetryConsentGate })),
-);
+const ConsentGate =
+  typeof __DORITERM_BUILD_WITH_TELEMETRY__ === "undefined" || __DORITERM_BUILD_WITH_TELEMETRY__
+    ? lazy(() => import("./telemetry/consent-gate.tsx").then((module) => ({ default: module.TelemetryConsentGate })))
+    : null;
 
 function TelemetryConsentGate() {
+  if (ConsentGate === null) return null;
   return (
     <Suspense fallback={null}>
       <ConsentGate />

@@ -1,5 +1,5 @@
 import { cn } from "@doriface/ui";
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { desktopMcp } from "../desktop/mcp-bridge.ts";
 import { AppearanceSection } from "./appearance-section.tsx";
 import { BrowserMcpSection, browserMcpOffered } from "./browser-mcp-section.tsx";
@@ -15,12 +15,16 @@ import { MembersSection } from "./members-section.tsx";
 import { MeshSection } from "./mesh-section.tsx";
 import { NotificationsSection } from "./notifications-section.tsx";
 import { PairSection } from "./pair-section.tsx";
-import { PrivacySection } from "./privacy-section.tsx";
 import { RelayUsageSection } from "./relay-usage-section.tsx";
 import { SectionHeader, SettingsCard } from "./settings-layout.tsx";
 import { CONNECT_GROUP, type SectionId } from "./settings-sections.tsx";
 import { TerminalSection } from "./terminal-section.tsx";
 import { VoiceSection } from "./voice-section.tsx";
+
+const PrivacySection =
+  typeof __DORITERM_BUILD_WITH_TELEMETRY__ === "undefined" || __DORITERM_BUILD_WITH_TELEMETRY__
+    ? lazy(() => import("./privacy-section.tsx").then((module) => ({ default: module.PrivacySection })))
+    : null;
 
 /**
  * One group of a section: its caption, then its rows on a card. A group named as its section (`named`) has no caption on
@@ -162,7 +166,11 @@ export function SectionBody({
         </Group>
       );
     case "privacy":
-      return <PrivacySection />;
+      return PrivacySection === null ? null : (
+        <Suspense fallback={null}>
+          <PrivacySection />
+        </Suspense>
+      );
     case "appearance":
       return (
         <Group title="Appearance" named>
