@@ -4,12 +4,14 @@ import { keepsIconFont, pruneIconFonts, splitIconFonts } from "./icon-font-cache
 const BASE = "https://doriterm.test/sw.js";
 
 describe("splitIconFonts", () => {
-  test("takes the icon font out of the precache list and names its path", () => {
+  test("leaves the icon font and Maple Mono faces out of the precache list", () => {
     const { precache, iconFonts } = splitIconFonts(
       [
         { url: "index.html", revision: "1" },
         "assets/index-a1.js",
         { url: "assets/symbols-nerd-font-mono-Dk1.woff2", revision: null },
+        { url: "assets/maple-mono-nf-cn-core-regular-Ck1.woff2", revision: null },
+        { url: "assets/maple-mono-nf-cn-cjk-regular-Ck2.woff2", revision: null },
         { url: "assets/jetbrains-mono-latin-b2.woff2", revision: null },
       ],
       BASE,
@@ -19,7 +21,11 @@ describe("splitIconFonts", () => {
       "assets/index-a1.js",
       { url: "assets/jetbrains-mono-latin-b2.woff2", revision: null },
     ]);
-    expect([...iconFonts]).toEqual(["/assets/symbols-nerd-font-mono-Dk1.woff2"]);
+    expect([...iconFonts]).toEqual([
+      "/assets/symbols-nerd-font-mono-Dk1.woff2",
+      "/assets/maple-mono-nf-cn-core-regular-Ck1.woff2",
+      "/assets/maple-mono-nf-cn-cjk-regular-Ck2.woff2",
+    ]);
   });
 });
 

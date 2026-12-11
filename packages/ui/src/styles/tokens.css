@@ -146,11 +146,10 @@
 :root {
   --font-ui:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  /* Bundled faces first (terminal-fonts.css), so symbols and icons draw the same everywhere; then the platform's mono,
-     Hangul and emoji faces by name, so a phone never falls back to a face that has no Hangul (#949). The Powerline
-     subset sits after JetBrains Mono, which draws Latin and seven of the eight separators itself (#1403). */
+  /* Maple Mono covers Latin, CJK and Nerd Font icons. Keep the shipped symbol faces and the platform's mono,
+     Hangul and emoji faces as fallbacks so every device can draw the full terminal stack (#949, #1403). */
   --font-term:
-    "JetBrains Mono Variable", "JetBrains Mono", "Doriterm Powerline", "Symbols Nerd Font Mono",
+    "Maple Mono NF CN", "JetBrains Mono Variable", "JetBrains Mono", "Doriterm Powerline", "Symbols Nerd Font Mono",
     "Doriterm Noto Symbols 2", "Doriterm Noto Symbols", "Doriterm Noto Math", ui-monospace, "SF Mono", Menlo, Consolas,
     "Apple SD Gothic Neo", "Noto Sans Mono CJK KR", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic",
     "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", monospace;

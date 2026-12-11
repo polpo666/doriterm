@@ -1,10 +1,80 @@
 /*
- * The terminal's own faces past the Latin, Greek and Cyrillic ones @fontsource-variable/jetbrains-mono ships, so box
- * drawing, blocks, braille spinners, arrows, powerline and Nerd Font icons are drawn the same on every device and never
- * left to a platform that has no face for them (iOS shows tofu for the Nerd Font icons, #949). Each face is listed
- * with the characters it draws (unicode-range), so a browser fetches it only once a page draws one of them. How each
- * file was cut from its upstream font: fonts/SOURCES.md.
+ * Maple Mono NF CN and the terminal's fallback faces. The unicode ranges load each font only when the terminal draws
+ * characters it covers. See fonts/SOURCES.md for the releases and how these fonts were made.
  */
+
+/* Each style loads its CJK glyphs separately from the Latin, symbols and Nerd Font glyphs. */
+@font-face {
+  font-family: "Maple Mono NF CN";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/maple-mono-nf-cn-core-regular.woff2") format("woff2");
+  unicode-range: U+0-2E7F, U+D800-F8FF, U+FB00-1FFFF, U+323B0-10FFFF;
+}
+
+@font-face {
+  font-family: "Maple Mono NF CN";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/maple-mono-nf-cn-cjk-regular.woff2") format("woff2");
+  unicode-range: U+2E80-D7FF, U+F900-FAFF, U+20000-323AF;
+}
+
+@font-face {
+  font-family: "Maple Mono NF CN";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/maple-mono-nf-cn-core-bold.woff2") format("woff2");
+  unicode-range: U+0-2E7F, U+D800-F8FF, U+FB00-1FFFF, U+323B0-10FFFF;
+}
+
+@font-face {
+  font-family: "Maple Mono NF CN";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/maple-mono-nf-cn-cjk-bold.woff2") format("woff2");
+  unicode-range: U+2E80-D7FF, U+F900-FAFF, U+20000-323AF;
+}
+
+@font-face {
+  font-family: "Maple Mono NF CN";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/maple-mono-nf-cn-core-italic.woff2") format("woff2");
+  unicode-range: U+0-2E7F, U+D800-F8FF, U+FB00-1FFFF, U+323B0-10FFFF;
+}
+
+@font-face {
+  font-family: "Maple Mono NF CN";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/maple-mono-nf-cn-cjk-italic.woff2") format("woff2");
+  unicode-range: U+2E80-D7FF, U+F900-FAFF, U+20000-323AF;
+}
+
+@font-face {
+  font-family: "Maple Mono NF CN";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/maple-mono-nf-cn-core-bolditalic.woff2") format("woff2");
+  unicode-range: U+0-2E7F, U+D800-F8FF, U+FB00-1FFFF, U+323B0-10FFFF;
+}
+
+@font-face {
+  font-family: "Maple Mono NF CN";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/maple-mono-nf-cn-cjk-bolditalic.woff2") format("woff2");
+  unicode-range: U+2E80-D7FF, U+F900-FAFF, U+20000-323AF;
+}
 
 /* The rest of JetBrains Mono 2.304: the same font as the Fontsource subsets, so its cells match theirs. */
 @font-face {
