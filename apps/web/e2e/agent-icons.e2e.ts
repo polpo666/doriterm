@@ -7,7 +7,12 @@ import { rows } from "./sidebar-measure.ts";
 import { tabOf } from "./tab-strip.ts";
 
 // The service worker reloads the page once it takes control; only pwa.e2e.ts tests it.
-test.use({ serviceWorkers: "block", viewport: { width: 1440, height: 900 } });
+const testChrome = process.env["DORITERM_TEST_CHROME"];
+test.use({
+  serviceWorkers: "block",
+  viewport: { width: 1440, height: 900 },
+  ...(testChrome === undefined ? {} : { launchOptions: { executablePath: testChrome } }),
+});
 
 endOwnTerminals();
 
@@ -31,9 +36,13 @@ function startAppAgent(name: string, state: string, app: string): string {
 
 test("an agent reporting app=claude shows the Claude mark in its sidebar row and tab; a plain agent draws no mark (#2746, #2864)", async ({
   page,
-}) => {
+}, info) => {
   const claude = startAppAgent("icon-claude", "working", "claude");
+  const antigravity = startAppAgent("icon-antigravity", "working", "antigravity");
+  const codex = startAppAgent("icon-codex", "working", "codex");
   startAgent("host", "icon-plain", "working", SPACE);
+  await page.addInitScript(() => localStorage.setItem("doriface.appearance", JSON.stringify({ mode: "system" })));
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
 
   const working = section(page, "Working");
@@ -43,13 +52,41 @@ test("an agent reporting app=claude shows the Claude mark in its sidebar row and
   await expect(plainRow).toBeVisible({ timeout: 20_000 });
 
   await expect(claudeRow.getByRole("img", { name: "Claude" })).toBeVisible();
+  await Promise.all(
+    (
+      [
+        ["icon-claude", "Claude"],
+        ["icon-antigravity", "Antigravity"],
+        ["icon-codex", "Codex"],
+      ] as const
+    ).map(async ([name, brand]) => {
+      const icon = rowNamed(working, name).getByRole("img", { name: brand });
+      await expect(icon).toBeVisible();
+      await expect
+        .poll(() => icon.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0))
+        .toBe(true);
+      expect(await icon.getAttribute("src")).not.toMatch(/^data:/);
+    }),
+  );
+  await page.screenshot({ path: info.outputPath("agent-icons.png") });
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await page.screenshot({ path: info.outputPath("agent-icons-light.png") });
   // Only a product has a mark: the generic agent glyph is not drawn (#2864, decision E2).
   await expect(plainRow.locator("[data-agent-mark]")).toHaveCount(0);
   await expect(plainRow.getByRole("img", { name: "Agent" })).toHaveCount(0);
 
-  await claudeRow.click();
-  const tab = await tabOf(page, claude);
-  // The tab's title names the agent, so its mark is for the eye only: it is found by its key, not by a name.
-  await expect(tab.locator('[data-agent-mark="claude"]')).toBeVisible();
-  await expect(tab.getByRole("img", { name: "Claude" })).toHaveCount(0);
+  const checkTab = async (name: string, address: string, kind: string) => {
+    await rowNamed(working, name).click();
+    const tab = await tabOf(page, address);
+    const icon = tab.locator(`img[data-agent-mark="${kind}"]`);
+    await expect(icon).toBeVisible();
+    await expect
+      .poll(() => icon.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0))
+      .toBe(true);
+    await expect(icon).toHaveAttribute("alt", "");
+  };
+  await checkTab("icon-claude", claude, "claude");
+  await checkTab("icon-antigravity", antigravity, "antigravity");
+  await checkTab("icon-codex", codex, "codex");
 });
