@@ -18,6 +18,23 @@ A self-hosted, single-binary **Go + SQLite** relay server implementing the [Dori
 go build -o doriterm-relay ./cmd/relay
 ```
 
+## Build and release artifacts
+
+The [Go Relay workflow](https://github.com/polpo666/doriterm/actions/workflows/relay-go.yml) tests and packages changes
+on pull requests and pushes to `main`. Run it manually to download the same
+`doriterm-relay` artifact from Actions.
+
+The artifact contains archives for Linux and macOS, each on amd64 and arm64.
+Linux archives also contain the systemd unit. Download `SHA256SUMS.txt` alongside
+your archive and verify it before extraction.
+
+```bash
+grep '  doriterm-relay-1\.0\.0-linux-amd64\.tar\.gz$' SHA256SUMS.txt | shasum -a 256 --check
+```
+
+To publish, tag a tested commit on `main` with `relay-vMAJOR.MINOR.PATCH` and push the tag. The
+workflow uploads the archives and `SHA256SUMS.txt` to GitHub Releases.
+
 ## Quick Start
 
 ```bash

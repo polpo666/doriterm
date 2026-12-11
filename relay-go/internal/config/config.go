@@ -10,6 +10,8 @@ import (
 	"doriterm-relay/internal/wire"
 )
 
+var buildVersion = "1.0.0"
+
 type Config struct {
 	ListenAddr        string
 	PublicOrigin      string
@@ -28,7 +30,7 @@ func Default() Config {
 	return Config{
 		ListenAddr:        ":8080",
 		DBPath:            "relay.db",
-		Version:           "1.0.0",
+		Version:           buildVersion,
 		AuthTimeout:       10 * time.Second,
 		PendingTimeout:    10 * time.Second,
 		IdleTimeout:       90 * time.Second,
