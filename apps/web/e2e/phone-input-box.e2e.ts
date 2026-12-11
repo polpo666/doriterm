@@ -135,6 +135,7 @@ test("a long line in the field is shown whole, and the keys stay reachable under
   await openInputCard(page);
   const line = "echo the quick brown fox jumps over the lazy dog 한글 $((6*7))";
   await page.keyboard.type(line);
+  await expect(field(page)).toHaveValue(line);
   // The field takes most of the card's width (Send sits inline at its end) and wraps, so nothing typed is
   // scrolled out of sight.
   const cardWidth = (await card(page).boundingBox())?.width ?? Infinity;
@@ -167,7 +168,8 @@ test("a long line in the field is shown whole, and the keys stay reachable under
   expect((cardBox?.y ?? 0) + (cardBox?.height ?? Infinity)).toBeLessThanOrEqual((bar?.y ?? 0) + 1);
   expect((term?.y ?? 0) + (term?.height ?? 0)).toBeLessThanOrEqual((cardBox?.y ?? 0) + 1);
   await key(page, "Send").click();
-  await expect(terminal).toContainText("한글 42", { timeout: 15_000 });
+  // At this width the renderer can wrap between the two wide cells.
+  await expect(terminal).toContainText(/한\s*글 42/, { timeout: 15_000 });
 });
 
 test("an idle, empty field keeps the pill's 44 pt height, and grows only while in use", async ({ page }) => {

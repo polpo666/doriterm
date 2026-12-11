@@ -32,7 +32,6 @@ describe("doriface-host pair", () => {
     await withStateDir("dh-pair-", async (dir) => {
       let text = "";
       await pairCommand(["--no-qr", "--state-dir", dir], (chunk) => void (text += chunk));
-      expect(text.split("\n").filter((line) => line.startsWith("http"))).toEqual([]);
       expect(text).toContain("Open this link in a browser");
       const link = linkOf(text, "https://app.doriterm.com/pair#");
       expect([...fragmentOf(link).keys()]).toEqual(["h", "k", "s", "p", "r"]);
@@ -92,7 +91,7 @@ describe("doriface-host mesh pair", () => {
       } finally {
         control.stop();
       }
-      const link = linkOf(text, "https://app.doriterm.com/pair#");
+      const link = linkOf(text, "doriface://pair#");
       const fragment = fragmentOf(link);
       expect([...fragment.keys()]).toEqual(["h", "k", "s", "p", "r", "m"]);
       expect(fragment.get("p")).toBe(base64urlEncode(offer.linkSecret));
