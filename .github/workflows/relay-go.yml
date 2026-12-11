@@ -1,0 +1,110 @@
+name: Build and release Go relay
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "relay-go/**"
+      - ".github/workflows/relay-go.yml"
+      - "LICENSE"
+  push:
+    branches: [main]
+    tags: ["relay-v*.*.*"]
+    paths:
+      - "relay-go/**"
+      - ".github/workflows/relay-go.yml"
+      - "LICENSE"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: relay-go-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  build:
+    name: Test and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: relay-go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: relay-go/go.mod
+          cache-dependency-path: relay-go/go.sum
+      - run: go test -mod=readonly -race ./...
+      - name: Package binaries and checksums
+        run: |
+          version="dev-${GITHUB_SHA:0:12}"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^relay-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Expected a relay-vMAJOR.MINOR.PATCH tag" >&2
+              exit 1
+            fi
+            version="${GITHUB_REF_NAME#relay-v}"
+          fi
+          bash scripts/package.sh "$version" "$RUNNER_TEMP/relay-go"
+          echo "RELAY_BUILD_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Smoke-test the packaged Linux binary
+        run: |
+          smoke=$(mktemp -d)
+          archive="$RUNNER_TEMP/relay-go/doriterm-relay-${RELAY_BUILD_VERSION}-linux-amd64.tar.gz"
+          tar -xzf "$archive" -C "$smoke"
+          "$smoke/doriterm-relay" --listen 127.0.0.1:18765 --db "$smoke/relay.db" > "$smoke/relay.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true; cat "$smoke/relay.log"' EXIT
+          curl --fail --silent --show-error --retry 6 --retry-connrefused --max-time 2 http://127.0.0.1:18765/healthz |
+            jq -e --arg version "$RELAY_BUILD_VERSION" '.ok == true and .version == $version'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: doriterm-relay
+          path: ${{ runner.temp }}/relay-go/
+          if-no-files-found: error
+
+  release:
+    name: Publish Relay release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: doriterm-relay
+          path: release
+      - name: Verify and publish release assets
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum --check --strict SHA256SUMS.txt
+          assets=(doriterm-relay-*.tar.gz SHA256SUMS.txt)
+          tag="$GITHUB_REF_NAME"
+          title="Doriterm Relay ${tag#relay-v}"
+          notes="Self-hosted Go Relay for Linux and macOS. Verify the downloaded archive against SHA256SUMS.txt."
+          case "$(gh release view "$tag" --json isDraft --jq .isDraft)" in
+            true)
+              gh release upload "$tag" "${assets[@]}" --clobber
+              gh release edit "$tag" --draft=false --latest=false
+              ;;
+            false)
+              echo "$tag is already published."
+              ;;
+            *)
+              gh release create "$tag" "${assets[@]}" --verify-tag --title "$title" --notes "$notes" --latest=false
+              ;;
+          esac
