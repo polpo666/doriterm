@@ -5,7 +5,6 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dir, "../../../..");
 const SOURCES = ["apps/web/src", "packages/ui/src"];
 const SIZE_UTILITY = /\b(?:size|w|h)-\d/;
-const box = (classes: string | undefined): string | undefined => classes?.match(/\bsize-\S+/)?.[0];
 
 const sourceFiles = (): { path: string; text: string }[] => {
   const files: { path: string; text: string }[] = [];
@@ -49,13 +48,5 @@ describe("the spinner has one size", () => {
       return hits;
     });
     expect(offenders).toEqual([]);
-  });
-
-  test("the voice strip gives the spinner the same box as the mic it replaces", () => {
-    const strip = readFileSync(join(ROOT, "packages/ui/src/components/voice-strip.tsx"), "utf8");
-    const mic = strip.match(/<span className="([^"]*)">\s*<Mic/);
-    const spinner = strip.match(/<span className="([^"]*)">\s*<Spinner \/>/);
-    expect(box(mic?.[1])).toBeDefined();
-    expect(box(spinner?.[1])).toBe(box(mic?.[1]));
   });
 });

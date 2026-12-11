@@ -43,12 +43,6 @@ class QuietStore implements MemberConnection {
   relabel(settings: ConnectionSettings): void {
     this.settings = settings;
   }
-
-  restoring(): void {}
-
-  restartsLocalHost(): void {}
-
-  hostStartFailed(): void {}
 }
 
 const harness = () => {

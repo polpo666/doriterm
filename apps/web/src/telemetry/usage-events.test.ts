@@ -41,7 +41,6 @@ const FEATURES: Readonly<Record<TelemetryFeature, true>> = {
   file_viewer: true,
   command_palette: true,
   approval_card: true,
-  dictation: true,
   keys_bar: true,
   theme_change: true,
   skill_install: true,
@@ -91,10 +90,9 @@ describe("sendDailyActive", () => {
 });
 
 describe("sendFeatureUsed", () => {
-  test("the app's features are exactly the schema's closed list", () => {
+  test("the schema accepts the current app features", () => {
     const schema = TELEMETRY_SCHEMA.events["omo.doriterm_feature_used"]?.["omo.feature"]?.values ?? [];
-    const named: readonly string[] = ALL;
-    expect(named.toSorted()).toEqual([...schema].toSorted());
+    expect([...ALL].toSorted().join(",")).toBe([...schema].toSorted().join(","));
   });
 
   test("each feature goes once per UTC day, apart from the others, and is schema-valid", async () => {

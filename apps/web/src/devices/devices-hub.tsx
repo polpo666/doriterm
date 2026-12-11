@@ -1,8 +1,6 @@
 import { Badge, SegmentedControl } from "@doriface/ui";
 import { use, useMemo, useState } from "react";
 import { CHIP, HubHeader, Row, Section } from "./hub-rows.tsx";
-import { PairedSection } from "./paired-section.tsx";
-import { RevokeDeviceDialog, usePairedDevices } from "../settings/use-paired-devices.tsx";
 import { guardedLocalStorage } from "../storage/guarded.ts";
 import { useNow } from "../workspace/use-now.ts";
 import { useHostInfoOf } from "../workspace/host-facts.ts";
@@ -11,7 +9,7 @@ import { LiveTerminalsContext } from "../workspace/use-shown.ts";
 import { useSpaceSelection } from "../workspace/space-selection.ts";
 import { machineCounts } from "./machine-counts.ts";
 import { useMachineCounts } from "./use-machine-counts.ts";
-import { deviceRows, machineRows, STATE_LABEL } from "./devices-model.ts";
+import { machineRows, STATE_LABEL } from "./devices-model.ts";
 import { DevicesMap } from "./devices-map.tsx";
 import { MachineRowActions } from "./machine-row-actions.tsx";
 import { DisconnectMachineDialog } from "../mesh/disconnect-machine.tsx";
@@ -45,7 +43,7 @@ function useHubView(): readonly [HubView, (view: HubView) => void] {
 }
 
 /**
- * Every machine this window can show and every phone or browser paired to this computer (#3091): as a map of how this
+ * Every machine this window can reach: as a map of how this
  * device reaches each of them (#3273) or as rows, one each with its state and one action. It is the `devices` panel of
  * the layout document, so it shows as a tab on every device and an agent opens it with `dt.devices.show()`.
  */
@@ -54,7 +52,6 @@ export function DevicesHub({ heading = true }: { readonly heading?: boolean }) {
   const { spaces } = useSpaceSelection();
   const live = use(LiveTerminalsContext);
   const now = useNow(60_000);
-  const paired = usePairedDevices();
   const [view, setView] = useHubView();
   const revoke = useMeshRevoke();
   const [leaving, setLeaving] = useState<MachineRow | null>(null);
@@ -68,11 +65,6 @@ export function DevicesHub({ heading = true }: { readonly heading?: boolean }) {
     () => machineRows(machines.entries, machines.views, counts, now, hostOf),
     [machines, counts, now, hostOf],
   );
-  const devices = useMemo(
-    () => (paired.view.kind === "listed" ? deviceRows(paired.view.devices, now) : []),
-    [paired.view, now],
-  );
-  const listed = paired.view.kind === "listed" ? paired.view.devices : [];
   return (
     <section
       aria-label="Devices"
@@ -95,11 +87,8 @@ export function DevicesHub({ heading = true }: { readonly heading?: boolean }) {
         {view === "map" ? (
           <DevicesMap
             machines={rows}
-            devices={devices}
-            stored={(id) => listed.find((device) => device.id === id) ?? null}
             actions={{
               addMachine: () => machines.openConnect("computer"),
-              revoke: (device) => paired.ask(device),
               disconnect: revoke === null ? null : setLeaving,
             }}
           />
@@ -123,11 +112,9 @@ export function DevicesHub({ heading = true }: { readonly heading?: boolean }) {
                 />
               ))}
             </Section>
-            <PairedSection paired={paired} devices={devices} />
           </>
         )}
       </div>
-      <RevokeDeviceDialog paired={paired} />
       {revoke === null ? null : (
         <DisconnectMachineDialog
           name={leaving?.name ?? null}

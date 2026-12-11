@@ -3,10 +3,8 @@ import type { HcConnection } from "@doriface/client";
 import type { WTerm } from "@wterm/react";
 import { Copy, ExternalLink, FileText } from "lucide-react";
 import { use, useEffect, useMemo, useRef, useState } from "react";
-import { openTerminalLink } from "../desktop/bridge.ts";
 import { trackFeatureUsed } from "../telemetry/track.ts";
-import { desktopBrowser } from "../browser/browser-bridge.ts";
-import { linkKind, linkTargetStore, usableTarget } from "../links/link-targets.ts";
+import { linkKind, linkTargetStore } from "../links/link-targets.ts";
 import { isFile } from "../viewer/read-file.ts";
 import { machineOf } from "../workspace/model.ts";
 import { useMachinesContext } from "../workspace/use-machines.ts";
@@ -73,7 +71,7 @@ interface Offer {
 /**
  * Terminal links (#296), detected on this device from the cells, so they work the same over the relay as on
  * loopback. Holding Cmd (Ctrl elsewhere) underlines the link under the pointer, and a click with it opens the link in a
- * new tab (the system browser in the desktop app). A tap on a link on a touch screen offers Open and Copy. A link
+ * new tab. A tap on a link on a touch screen offers Open and Copy. A link
  * whose text is not its target, or one whose scheme may not open, shows its real target in that menu instead of
  * opening. Plain clicks, selection and mouse reporting to the program are untouched. A relative file path is a link
  * only once the core says a file is there, from the terminal's working folder as it reports it (#3205).
@@ -87,7 +85,7 @@ export function TerminalLinks({
   readonly address: string;
   readonly connection: HcConnection;
 }) {
-  const { openFile, openUrl } = useMachinesContext();
+  const { openFile } = useMachinesContext();
   const machine = machineOf(address) ?? null;
   const live = use(LiveTerminalsContext);
   const liveRef = useRef(live);
@@ -126,18 +124,15 @@ export function TerminalLinks({
       }
     };
     // Where a clicked link goes is the person's choice for its kind (Settings, Links); a link whose text is not its
-    // target, or one that may not open, always shows its real target first. Shift with the click takes a web link to
-    // the system's browser whatever the choice, so a browser pane default never hides it (#3201).
+    // target, or one that may not open, always shows its real target first. Shift opens a web link in a new tab.
     const open = (link: TerminalLink, x: number, y: number, external: boolean): void => {
       const kind =
         link.path !== undefined ? "file" : link.href === null || showsOtherTarget(link) ? null : linkKind(link.href);
-      const chosen =
-        kind === null ? "ask" : usableTarget(kind, linkTargetStore.targets[kind], desktopBrowser() !== null);
+      const chosen = kind === null ? "ask" : linkTargetStore.targets[kind];
       const target = external && kind === "web" ? "open" : chosen;
-      if (target === "pane" || target === "open") trackFeatureUsed("link_open");
-      if (target === "pane" && link.href !== null) openUrl(link.href, machine);
-      else if (target === "open" && link.path !== undefined) openFile(link.path, machine, link.line);
-      else if (target === "open" && link.href !== null) openTerminalLink(link.href);
+      if (target === "open") trackFeatureUsed("link_open");
+      if (target === "open" && link.path !== undefined) openFile(link.path, machine, link.line);
+      else if (target === "open" && link.href !== null) window.open(link.href, "_blank", "noopener,noreferrer");
       else if (target === "copy") void navigator.clipboard?.writeText(link.target).catch(() => undefined);
       else setOffer({ link, x, y });
     };
@@ -202,7 +197,7 @@ export function TerminalLinks({
       window.removeEventListener("keyup", onKey);
       element.classList.remove("term-link-hover");
     };
-  }, [wt, openFile, openUrl, machine, address, checks]);
+  }, [wt, openFile, machine, address, checks]);
 
   const link = offer?.link;
   const close = (): void => {
@@ -255,7 +250,7 @@ export function TerminalLinks({
                 icon={<ExternalLink aria-hidden />}
                 disabled={link.href === null}
                 onClick={() => {
-                  if (link.href !== null) openTerminalLink(link.href);
+                  if (link.href !== null) window.open(link.href, "_blank", "noopener,noreferrer");
                   close();
                 }}
               >

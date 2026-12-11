@@ -6,7 +6,6 @@ import { agentRow, endAgent, startAgent, startIdleShell, startShell } from "./ag
 import { PHONE_MOCKUP_SHOTS } from "./capture-phone-mockup-shots.ts";
 import { SPACE_CLOSE_SHOTS } from "./capture-space-close-shots.ts";
 import { SPACE_RENAME_SHOTS } from "./capture-space-rename-shots.ts";
-import { VOICE_SHOTS } from "./capture-voice-shots.ts";
 import { routeHcSocket } from "./hc-socket.ts";
 import { paneOf, seedLayout, seedSpaces } from "./layout-doc.ts";
 import { MACHINE_NAME } from "./machine.ts";
@@ -343,7 +342,6 @@ export const SHOTS: readonly Shot[] = [
       await expect(page.getByRole("alert").first()).toBeVisible();
     },
   },
-  ...VOICE_SHOTS,
   ...SPACE_RENAME_SHOTS,
   ...SPACE_CLOSE_SHOTS,
   ...PHONE_MOCKUP_SHOTS,

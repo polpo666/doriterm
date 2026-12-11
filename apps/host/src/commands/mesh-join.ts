@@ -18,7 +18,7 @@ import { defaultStateDir, isRecord } from "../state/files.ts";
 import { loadHostIdentity } from "../state/host-keys.ts";
 import { pendingFromWire } from "../state/pairing.ts";
 import { waitForHost, waitSeconds } from "./wait-host.ts";
-import { pairingArtifact } from "../pair-link.ts";
+import { meshInviteLink } from "../pair-link.ts";
 
 export const MESH_JOIN_USAGE = `usage: doriface-host mesh pair [--auto] [--no-qr] [--web-origin <url>] [--relay <url>]
        doriface-host mesh join <mesh link | code> [--fingerprint <fp>] [--name <mesh name>] [--yes] [--wait-host <secs>]
@@ -85,7 +85,7 @@ async function pair(args: readonly string[], out: (text: string) => void): Promi
   const answer = await requestControl(stateDir, { op: "mesh-pair", auto: values.auto });
   if (answer === undefined) throw new Error("doriface-host is not running on this state dir: it serves the join");
   const offer = pendingFromWire(answer);
-  const artifact = pairingArtifact(
+  const link = meshInviteLink(
     {
       hostId: identity.hostId,
       noiseStaticPub: identity.noise.publicKey,
@@ -101,8 +101,8 @@ async function pair(args: readonly string[], out: (text: string) => void): Promi
       "On the machine that joins, run: doriface-host mesh join '<this link>' (or the code with --fingerprint).",
       "This link is a mesh join argument, not a page to open; it will reach every machine in the mesh, and so will every device paired to it.",
       "",
-      ...(values["no-qr"] ? [] : [renderUnicodeCompact(artifact.url, { ecc: "L", border: 2 }), ""]),
-      artifact.url,
+      ...(values["no-qr"] ? [] : [renderUnicodeCompact(link, { ecc: "L", border: 2 }), ""]),
+      link,
       "",
       `code        ${formatPairingCode(offer.code)}`,
       `fingerprint ${fingerprintOf(identity.noise.publicKey)}`,

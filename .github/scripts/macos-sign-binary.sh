@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
-# Signs a bare Mach-O binary with the release's Developer ID Application certificate, under the hardened runtime and with
-# the given entitlements. electron-builder signs only what it packages, from a keychain of its own, so a binary shipped
-# outside the app (the standalone host install.sh downloads, #1992) is signed here.
-#
-# Usage: macos-sign-binary.sh <binary> <entitlements plist>
-# Env:   CSC_LINK (the base64 .p12 certificate), CSC_KEY_PASSWORD.
-#
-# The certificate goes into a throwaway keychain with a random password; the keychain is deleted and the user's keychain
-# search list restored on exit.
+# Signs the standalone host under the hardened runtime with the given entitlements.
 set -euo pipefail
 
 usage="usage: macos-sign-binary.sh <binary> <entitlements plist>"

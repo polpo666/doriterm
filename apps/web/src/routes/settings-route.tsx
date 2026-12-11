@@ -3,7 +3,6 @@ import { ArrowLeft } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CrashProbe } from "../crash/crash-probe.ts";
 import { RegionBoundary } from "../crash/region-boundary.tsx";
-import { desktopBridge } from "../desktop/bridge.ts";
 import { currentPlatform, triggerKeys } from "../keys/trigger.ts";
 import { useBrowserMembership } from "../mesh/membership-state.ts";
 import { Group, SectionBody } from "../settings/settings-body.tsx";
@@ -94,7 +93,7 @@ export function SettingsRoute() {
     />
   );
   const mesh = useBrowserMembership();
-  const joinedBrowser = mesh.phase !== "empty" && desktopBridge() === null;
+  const joinedBrowser = mesh.phase !== "empty";
   const close = useSettingsClose();
   const update = usePendingUpdate();
   // In the dialog its header is not the window's titlebar: it neither moves the window nor makes room for its controls.

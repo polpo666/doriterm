@@ -1,5 +1,5 @@
 import type { HcConnection } from "@doriface/client";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { TABLET_DEFAULT_KEY_IDS } from "../keybar/catalog.ts";
 import { useKeyBarSettings } from "../keybar/store.ts";
 import { useHostPlatform } from "../terminal/host-os.ts";
@@ -18,15 +18,13 @@ export interface TabletKeysProps {
   readonly active: boolean;
   readonly terminals: readonly Session[];
   readonly onOpen: (address: string) => void;
-  /** The mic at the bar's end, before the keyboard's button (the photo). */
-  readonly mic?: ReactNode;
 }
 
 /**
  * A touch tablet's terminal keys (the design photo, #3319): the phone's bar, docked under the panes, typing into the
  * focused pane. The same row, packs, arrow pad, sessions menu and input card as on a phone.
  */
-export function TabletKeys({ connection, sends, terminal, active, terminals, onOpen, mic }: TabletKeysProps) {
+export function TabletKeys({ connection, sends, terminal, active, terminals, onOpen }: TabletKeysProps) {
   const address = terminal.address;
   // Read at each press, so a key always reaches the pane in focus now.
   const [port] = useState<{ current: TerminalPort | null }>(() => ({ current: null }));
@@ -57,7 +55,6 @@ export function TabletKeys({ connection, sends, terminal, active, terminals, onO
         onCard={setCard}
         deviceKeys={TABLET_DEFAULT_KEY_IDS}
         fixedSlots={false}
-        {...(mic === undefined ? {} : { barMic: mic })}
       />
       <PackSheet
         open={active && packs}

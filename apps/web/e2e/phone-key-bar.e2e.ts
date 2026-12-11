@@ -59,8 +59,7 @@ for (const width of [390, 320]) {
     if (keysBox === null || actionsBox === null) throw new Error("pill not laid out");
     expect(Math.abs(keysBox.y - actionsBox.y)).toBeLessThanOrEqual(1);
     expect(keysBox.x + keysBox.width).toBeLessThan(actionsBox.x);
-    // The mic sits between them, before the keyboard's button (mockup P8).
-    expect(await names(actionsPill)).toEqual([FIXED_KEYS[0], expect.stringMatching(/^Dictate into /), FIXED_KEYS[1]]);
+    expect(await names(actionsPill)).toEqual([FIXED_KEYS[0], FIXED_KEYS[1]]);
     const shown = await page.locator('[data-slot="terminal-keys-scroll"]').evaluate((el) => {
       const edge = el.getBoundingClientRect();
       return [...el.querySelectorAll("button")]

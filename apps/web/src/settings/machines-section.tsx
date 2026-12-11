@@ -12,8 +12,6 @@ import { RetryButton } from "../workspace/retry-button.tsx";
 import { formatAge } from "../workspace/model.ts";
 import { useMachines } from "../workspace/use-machines.ts";
 import { useNow } from "../workspace/use-now.ts";
-import { desktopBridge } from "../desktop/bridge.ts";
-import { useConnectionSettings } from "../connection/store.ts";
 import { useBrowserMembership } from "../mesh/membership-state.ts";
 import { MembershipMachines } from "./membership-device.tsx";
 import { AgentSkill, type SkillParts } from "./agent-skill-line.tsx";
@@ -94,8 +92,6 @@ export function AddedMachine({ view, now, onRetry, onRemove, skill }: AddedMachi
 }
 
 function MachineRows({ connection, onAdd }: { readonly connection: HcConnection; readonly onAdd: () => void }) {
-  const settings = useConnectionSettings();
-  const ownComputer = desktopBridge() !== null && settings.mode === "loopback";
   const { views, retry, remove, listError } = useMachines(connection, NO_TERMINALS);
   const now = useNow();
   return (
@@ -110,7 +106,7 @@ function MachineRows({ connection, onAdd }: { readonly connection: HcConnection;
                 title={title(<Monitor aria-hidden />, connection.hello.core.name)}
                 description={
                   <>
-                    {ownComputer ? "This machine" : "Online · Relay"}
+                    {"Online · Relay"}
                     {skill.line}
                   </>
                 }

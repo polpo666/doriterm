@@ -47,7 +47,7 @@
 
 ---
 
-**Doriterm puts the shells and coding agents on your machines in a browser tab, a phone and a desktop app.** A host runs
+**Doriterm puts the shells and coding agents on your machines in a browser tab or an installed app.** A host runs
 beside [herdr-core](https://github.com/herdrdev/herdr-core) (`hc`) where the work happens, your machines link into
 one mesh, and every session is encrypted end to end with Noise: the relay in the middle forwards ciphertext and holds no key
 that opens it.
@@ -57,7 +57,7 @@ without Doriterm re-implementing it. What crosses the network is a Noise session
 
 ## What you get
 
-- **Your terminals, on every screen.** The browser tab, the phone's home screen and the desktop app open the same workspace: the
+- **Your terminals, on every screen.** Browsers and installed apps open the same workspace: the
   same tabs, panes and layout.
 - **Agents that say when they need you.** The sidebar groups every session as _needs you_, _working_, _idle_, _done_ or
   _offline_, so you read the list instead of cycling through panes looking for the one that stopped.
@@ -72,62 +72,24 @@ without Doriterm re-implementing it. What crosses the network is a Noise session
   CI, so cells, fonts and escape sequences behave like the terminal you already use.
 - **A phone that can drive a terminal.** A key bar that starts with esc, ctrl, tab, ^C and ^D and takes shift, the arrow
   pad, Paste and more from Settings, and IME composition that reaches the terminal ahead of any key, chord or paste, so a syllable still being composed is not split by it.
-- **A browser pane an agent can drive.** An agent can open a browser pane beside a terminal and click and scroll
-  in it through the Doriterm SDK.
 - **Code and Markdown viewers as panes.** A code viewer (Pierre) and a rendered Markdown viewer open as panes in the same
   workspace.
 - **A git changes pane.** Diffs against HEAD, and a commit, in a pane.
-- **A Devices map.** Every machine and paired phone shown as one orbit, with relayed links marked.
-- **Installs and stays installed.** The desktop app starts the host and `hc` on the computer it runs on, starts the host again
-  if it stops, and installs herdr-core for this user when it is missing or too old.
-
-| Needs you, day theme                                                                                                                             | A terminal on a phone                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/design/app/agents-attention-1440-4k-day.png" width="620" alt="The agent list in the day theme, one agent waiting for approval" /> | <img src="docs/design/app/mobile-keys-bar-390-night.png" width="210" alt="A terminal on a phone, with a key bar for esc, ctrl, tab, ^C and ^D" /> |
+- **A Devices map.** Every machine shown in the map, with relayed links marked.
+  | Needs you, day theme | A terminal on a phone | | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | <img src="docs/design/app/agents-attention-1440-4k-day.png" width="620" alt="The agent list in the day theme, one agent waiting for approval" /> | <img src="docs/design/app/mobile-keys-bar-390-night.png" width="210" alt="A terminal on a phone, with a key bar for esc, ctrl, tab, ^C and ^D" /> |
 
 ## Install
 
-Three pieces: a **host**, the machine whose terminals you want; a **client**, which is the browser, a phone or the desktop
-app; and the **relay** between them, which is already deployed. The shortest path is three steps:
+1. [Install the host](docs/install.md) on the machine that runs your terminals.
+2. Open the web app or serve the [Web release](https://get.doriterm.com/dl/web.zip) on your own origin.
+3. Open the link or scan the QR code the host prints. Compare the fingerprint before you pair.
 
-1. **Start a host** on the machine whose terminals you want. The desktop app does it for you when it opens, or run
-   [`doriface-host`](#a-host-on-the-machine-with-the-terminals) from this repository.
-2. **Open a client**: the desktop app, or the web app at [app.doriterm.com](https://app.doriterm.com).
-   [doriface.omo.dev](https://doriface.omo.dev) serves the same build.
-3. **Pair it** with the host: scan the QR code the host prints, or open the link it prints, and confirm the fingerprint it
-   shows. [Pairing, and how the relay fits](#pairing-and-how-the-relay-fits) is the whole of it.
-
-[Getting started](docs/getting-started.md) walks these steps with the desktop app and a phone, button by button.
-
-### The desktop app
-
-[get.doriterm.com](https://get.doriterm.com) carries the app for every supported platform, one link each that always
-answers with the current release (every release is also on [GitHub Releases](https://github.com/sisyphuslabs/doriterm/releases/latest)):
-
-| Platform                          | Download                                                                                                                                                                                                                                           |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| macOS, Apple silicon              | [dmg](https://get.doriterm.com/dl/mac-arm64.dmg), [zip](https://get.doriterm.com/dl/mac-arm64.zip)                                                                                                                                                 |
-| macOS, Intel                      | [dmg](https://get.doriterm.com/dl/mac-x64.dmg), [zip](https://get.doriterm.com/dl/mac-x64.zip)                                                                                                                                                     |
-| Windows, Intel or AMD (x64)       | [x64 installer](https://get.doriterm.com/dl/win-x64.exe)                                                                                                                                                                                           |
-| Windows on ARM (arm64)            | [arm64 installer](https://get.doriterm.com/dl/win-arm64.exe)                                                                                                                                                                                       |
-| Linux, x64 and arm64              | [x64 AppImage](https://get.doriterm.com/dl/linux-x64.AppImage), [arm64 AppImage](https://get.doriterm.com/dl/linux-arm64.AppImage), [x64 deb](https://get.doriterm.com/dl/linux-x64.deb), [arm64 deb](https://get.doriterm.com/dl/linux-arm64.deb) |
-| The web client, to serve yourself | [zip](https://get.doriterm.com/dl/web.zip)                                                                                                                                                                                                         |
-
-The macOS app is signed with a Developer ID certificate and notarized, and its disk image is stapled. The Windows installers
-are not code signed yet, so SmartScreen warns about an unknown publisher: choose **More info**, then **Run anyway**.
-[`SHA256SUMS.txt`](https://get.doriterm.com/dl/SHA256SUMS.txt) lists every file's checksum, and `SHA256SUMS.txt.sig` beside
-it is its Ed25519 signature by the release key in `packages/crypto/src/release.ts`. The app updates itself from the same
-host: Settings > This device > Update channel picks Stable or Beta.
-
-On Windows, check **Settings > System > About > System type** before downloading. The arm64 setup requires an ARM64
-machine and refuses x64 Windows. The x64 setup also works on Windows on ARM through x64 emulation; prefer the native arm64
-setup there.
-
-The desktop app starts a host on the computer it runs on, so that computer's terminals appear as soon as it opens.
+The [getting started guide](docs/getting-started.md) walks through setup and pairing.
 
 ### In a browser
 
-The web client is the same app and needs no install. It is served at [app.doriterm.com](https://app.doriterm.com), and
+Open Doriterm in your browser. It is served at [app.doriterm.com](https://app.doriterm.com), and
 [doriface.omo.dev](https://doriface.omo.dev) serves the same build. Use your browser's "install" or "add to home
 screen" if you want it in a window of its own; an installed PWA precaches its shell, so a dropped network does not empty
 the window. A release build reaches your machines through the relay only. A development build
@@ -154,8 +116,7 @@ the binary and keeps the host's keys and paired devices.
 To add a computer to a host you already use, open **Connect a device** in the app and choose **Computer**. It shows this
 same line with the link in `DORIFACE_JOIN='<link>'` before `sh`, which installs the host there and joins it to this host's
 mesh, so its terminals show in the app. Pasted into a shell, the line keeps the link off every command line the install
-runs (though the shell's history keeps the line). On Windows, the desktop app carries the host: choose **Windows** on the
-Computer tab, open that invite in Doriterm on the PC and choose **Join this computer**.
+runs (though the shell's history keeps the line).
 
 From this repository, with [Bun](https://bun.sh) installed:
 
@@ -174,7 +135,7 @@ To keep a host running on every machine you own, as a systemd user unit on Linux
 logouts and reboots, follow [docs/install.md](docs/install.md), or hand the
 [doriterm-setup skill](skills/doriterm-setup/SKILL.md) to a coding agent. Its `bun apps/host/scripts/setup/cli.ts install`
 writes the service, installs herdr-core if needed, waits for the relay and is safe to re-run. The service keeps its own state
-dir (`~/.local/state/doriface-host-mesh`), so it never shares keys or devices with the desktop app's own host.
+dir (`~/.local/state/doriface-host-mesh`), which keeps its keys and paired devices separate from other profiles.
 
 The [doriterm skill](skills/doriterm/SKILL.md) teaches a coding agent to use all of this: running and steering agents and
 long commands with `hc`, here and on other machines, and the host's relay, mesh and pairing commands.
@@ -184,7 +145,7 @@ long commands with `hc`, here and on other machines, and the host's relay, mesh 
 A client reaches another machine's host through the relay, in a Noise session the relay cannot read:
 
 ```
-browser / PWA / desktop ──┐                         ┌── doriface-host ── hc connect ── herdr-core
+browser / PWA / mobile ──┐                         ┌── doriface-host ── hc connect ── herdr-core
                           ├─ Noise (end-to-end) ────┤
      relay-doriface.omo.dev (sees ciphertext only) ─┘
 ```
@@ -210,7 +171,7 @@ hc machine add --via 'doriface-host connect <B hostId>' --name b   # B's termina
 
 Every one of those paths goes through the relay. The direct path is off by decision (#2070), so no client dials a host's
 address, and the host's `--lan-listen` exists for tests only. On the same machine the host serves a token-gated,
-loopback-only `ws://127.0.0.1:7766/v1/hc`, which is how the desktop app talks to its own local host. The host never parses
+loopback-only `ws://127.0.0.1:7766/v1/hc`, which a development build can use. The host never parses
 what `hc` says, it only pipes the stream, so the client SDK speaks herdr-core's protocol itself and a future native app can
 reuse it. The full design is in [docs/architecture.md](docs/architecture.md), and the wire contract every package is built
 against is [docs/transport.md](docs/transport.md).
@@ -218,7 +179,7 @@ against is [docs/transport.md](docs/transport.md).
 ## A mesh of your machines
 
 Put a laptop, a build box and a VPS in one mesh and each one lists the others as machines in its sidebar, with their spaces
-and agents under their names. The Devices map shows every machine and paired phone as one orbit, with relayed links marked.
+and agents under their names. The Devices map shows every machine in the mesh, with relayed links marked.
 Joining needs no ssh and no open port: it runs the same pairing handshake through the same relay.
 
 ```sh
@@ -274,25 +235,23 @@ The boundaries, and the citation for each, are in [docs/architecture.md §12](do
 
 This table describes `dev`. [Download the latest release](https://get.doriterm.com).
 
-| Piece                                        | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Host gateway, byte-for-byte `hc` passthrough | works                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Web client and installable PWA               | works: through the relay once paired, and installable to a home screen. A phone scans the pairing QR code to open its pair page. A development build also offers "Loopback dev" in Settings > This device, with the token from `doriface-host --print-token`. A release build connects through the relay only                                                                                                                                                                                                                              |
-| Desktop app ("Use this computer")            | works: starts the host and `hc` on this computer and attaches terminals, starts the host again if it stops ([#525](https://github.com/sisyphuslabs/doriterm/pull/525)), can install herdr-core from the app, for this user only, when it is missing or too old ([#417](https://github.com/sisyphuslabs/doriterm/pull/417)), and offers this computer to a phone or another computer from Settings > Machines > From a terminal > **Pair a device**, and again on This device ([#614](https://github.com/sisyphuslabs/doriterm/issues/614)) |
-| Terminal rendering with libghostty           | works (Ghostty v1.4.0). Idle terminals cost no frame callbacks, and idle WebGL terminals rebuild glyphs correctly (#3600)                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Browser pane                                 | works: an agent can open a browser beside a terminal and drive it (click, scroll) through the Doriterm SDK                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Code and Markdown viewers                    | works: a code viewer (Pierre) and a rendered Markdown viewer, each as a pane                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Git changes pane                             | works: diffs against HEAD, and commit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Devices map                                  | works: every machine and paired phone shown as one orbit, with relayed links marked                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| End-to-end encryption                        | works: Noise IK / IKpsk2 between every client and host ([#7](https://github.com/sisyphuslabs/doriterm/pull/7))                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Pairing a device                             | works: an 8-character code protected by CPace, or a one-tap link ([#7](https://github.com/sisyphuslabs/doriterm/pull/7))                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Public relay `relay-doriface.omo.dev`        | deployed: every `hc` method family and bulk traffic, ciphertext only ([#17](https://github.com/sisyphuslabs/doriterm/issues/17), [#26](https://github.com/sisyphuslabs/doriterm/pull/26), [#28](https://github.com/sisyphuslabs/doriterm/pull/28))                                                                                                                                                                                                                                                                                         |
-| Other machines through the relay             | works: `hc machine add --via 'doriface-host connect <host>'`, one machine per pairing ([#30](https://github.com/sisyphuslabs/doriterm/pull/30))                                                                                                                                                                                                                                                                                                                                                                                            |
+| Piece                                        | State                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host gateway, byte-for-byte `hc` passthrough | works                                                                                                                                                                                                                                                                                                         |
+| Web client and installable PWA               | works: through the relay once paired, and installable to a home screen. A phone scans the pairing QR code to open its pair page. A development build also offers "Loopback dev" in Settings > This device, with the token from `doriface-host --print-token`. A release build connects through the relay only |
+| Terminal rendering with libghostty           | works (Ghostty v1.4.0). Idle terminals cost no frame callbacks, and idle WebGL terminals rebuild glyphs correctly (#3600)                                                                                                                                                                                     |
+| Code and Markdown viewers                    | works: a code viewer (Pierre) and a rendered Markdown viewer, each as a pane                                                                                                                                                                                                                                  |
+| Git changes pane                             | works: diffs against HEAD, and commit                                                                                                                                                                                                                                                                         |
+| Devices map                                  | works: every machine in the mesh, with relayed links marked                                                                                                                                                                                                                                                   |
+| End-to-end encryption                        | works: Noise IK / IKpsk2 between every client and host ([#7](https://github.com/sisyphuslabs/doriterm/pull/7))                                                                                                                                                                                                |
+| Pairing a device                             | works: an 8-character code protected by CPace, or a one-tap link ([#7](https://github.com/sisyphuslabs/doriterm/pull/7))                                                                                                                                                                                      |
+| Public relay `relay-doriface.omo.dev`        | deployed: every `hc` method family and bulk traffic, ciphertext only ([#17](https://github.com/sisyphuslabs/doriterm/issues/17), [#26](https://github.com/sisyphuslabs/doriterm/pull/26), [#28](https://github.com/sisyphuslabs/doriterm/pull/28))                                                            |
+| Other machines through the relay             | works: `hc machine add --via 'doriface-host connect <host>'`, one machine per pairing ([#30](https://github.com/sisyphuslabs/doriterm/pull/30))                                                                                                                                                               |
 
 ## Development
 
 Requires [Bun](https://bun.sh) 1.4.5 or newer, and [herdr-core](https://github.com/herdrdev/herdr-core) (`hc`) 0.1.22 on
-`PATH` to run the host, the desktop app, `bun run check` and the end-to-end tests. On a machine with neither, follow
+`PATH` to run the host, `bun run check` and the end-to-end tests. On a machine with neither, follow
 [CONTRIBUTING.md, "From zero"](CONTRIBUTING.md#from-zero): every step is public, and the `From zero` workflow runs it as
 written on a clean runner with no secrets.
 
@@ -301,19 +260,18 @@ bun install
 bun run check                                 # typecheck, lint, format check, API codegen check, tests
 bun run --cwd apps/host start --print-token   # the host gateway on 127.0.0.1:7766; prints the client token
 bun run --cwd apps/web dev                    # the web client
-bun run --cwd apps/desktop start              # the desktop app
 bun run --cwd packages/ui showcase            # every component and screen mockup
 bun run capture:readme                        # the README's app screenshots, 1280x900 CSS at 3x (3840x2700)
 ```
 
-`bun run --cwd apps/web test:e2e` and `bun run --cwd apps/desktop test:e2e` run the Playwright suites against a real `hc`.
+`bun run --cwd apps/web test:e2e` runs the Playwright suite against a real `hc`.
 `bun run relay:test` runs `tests/relay` against the private relay at the commit `relay-pin.json` names. It clones the relay
 into `.relay` when `RELAY_REPO` names the relay's repository and your git credentials can read it; otherwise it says so and
 stops. `bun run check` does not need it. `bun run relay:dev` serves that relay locally.
 
 Pull requests into `dev` are gated by `Check`, `Relay e2e` and `Web e2e`. [CONTRIBUTING.md](CONTRIBUTING.md) covers what each
 one runs, and what a pull request from a fork does about `Relay e2e`, which needs a secret that forks never receive. The
-platform jobs (`Desktop`, `Desktop (macOS)`, `Windows private state` on both architectures) run after the merge, on the push
+platform jobs (including `Windows private state` on both architectures) run after the merge, on the push
 to `dev`, and never on a pull request. `Install (Linux) and wasm provenance` runs on every event. On a push to `dev` and the
 nightly run, the Linux jobs run on single-job runners in E2B sandboxes ([e2b-runners.yml](.github/workflows/e2b-runners.yml),
 [#3257](https://github.com/sisyphuslabs/doriterm/issues/3257)). A pull request always runs on GitHub-hosted runners.
@@ -333,20 +291,17 @@ For questions, or to talk a change over before you build it, join the
 [Releases](https://github.com/sisyphuslabs/doriterm/releases), mirrored to [get.doriterm.com](https://get.doriterm.com)
 ([docs/releasing.md](docs/releasing.md)), carry:
 
-- the desktop app for macOS (Apple silicon and Intel: dmg and zip), Windows (x64 and arm64: installer exe) and Linux (x64
-  and arm64: AppImage and deb)
+- the standalone host for Linux and macOS
 - the web client and PWA as a zip of static files
 - `SHA256SUMS.txt`
 
 The [release workflow](.github/workflows/release.yml) builds every file on GitHub-hosted runners. The version comes from
-`apps/desktop/package.json`:
+`package.json`:
 
 1. Set `version` there and merge it.
-2. Push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`. The workflow builds everything into a draft release, launches the
-   uploaded Linux AppImage and macOS app, installs the Windows installer, then publishes the release. Notes come from the
-   `## vX.Y.Z` section of `CHANGELOG.md`, and a tag whose section is missing or empty fails before any build.
+2. Push a matching tag. The workflow verifies the uploaded host binaries before it publishes the signed release.
 
-A tag that does not match `apps/desktop/package.json` fails the run. A prerelease of that version, such as `vX.Y.Z-rc.1`, is
+A tag that does not match `package.json` fails the run. A prerelease of that version, such as `vX.Y.Z-rc.1`, is
 accepted and published as a prerelease. To try the pipeline without publishing, run the workflow from the Actions tab with
 that version plus a prerelease suffix, such as `0.1.2-rc.1`: it builds the same files into a draft release and leaves it a
 draft.

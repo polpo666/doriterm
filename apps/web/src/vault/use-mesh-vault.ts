@@ -2,7 +2,6 @@ import { base64urlEncode } from "@doriface/crypto";
 import { type Keyholder, remoteKeyholder } from "@doriface/vault";
 import { useEffect, useSyncExternalStore } from "react";
 import { connectionStore, useConnection } from "../connection/store.ts";
-import { desktopKeyholderCall } from "../desktop/bridge.ts";
 import { loadSignKey } from "../mesh/identity.ts";
 import { slotKeys } from "../mesh/identity-slots.ts";
 import { selectedContext, useSelectedMesh } from "../mesh/membership-state.ts";
@@ -16,8 +15,6 @@ import { vaultScope } from "./vault-scope.ts";
  * page gets handles that use a key, never the key.
  */
 function openKeyholder(): Promise<Keyholder> {
-  const desktop = desktopKeyholderCall();
-  if (desktop !== null) return remoteKeyholder(desktop);
   const worker = new Worker(new URL("./vault-worker.ts", import.meta.url), { type: "module", name: "vault" });
   return remoteKeyholder(callOver(worker));
 }

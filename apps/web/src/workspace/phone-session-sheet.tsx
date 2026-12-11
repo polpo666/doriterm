@@ -85,7 +85,7 @@ export function PhoneSessionSheet({ terminal, terminals, title, where, onOpen }:
     >
       <SessionPlace where={where} dir={terminal.foreground?.cwd ?? terminal.cwd} />
       {tabs === null ? null : (
-        // The header's tabs chip, where the header leaves it no room: the mic keeps its place at every width.
+        // The header's tabs chip, where the header leaves it no room.
         <div className="flex flex-col border-t border-border pt-1 min-[430px]:hidden">
           <Row icon={<Copy aria-hidden />} label={tabs.label} onClick={act(tabs.openSwitch)}>
             Tabs

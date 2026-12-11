@@ -1,13 +1,12 @@
 import { SegmentedControl } from "@doriface/ui";
 import { HUB_VIEWS } from "../../../../web/src/devices/devices-hub.tsx";
 import { DevicesMap } from "../../../../web/src/devices/devices-map.tsx";
-import type { DeviceRow, MachineRow } from "../../../../web/src/devices/devices-model.ts";
+import type { MachineRow } from "../../../../web/src/devices/devices-model.ts";
 import { HubHeader } from "../../../../web/src/devices/hub-rows.tsx";
 import { useSceneClock } from "../clock.ts";
 
 const LOOP_MS = 10_000;
 const REACHED_AT = 3_000;
-const PHONE_ON_AT = 5_600;
 const noop = () => undefined;
 
 function machinesAt(ms: number): readonly MachineRow[] {
@@ -64,28 +63,6 @@ function machinesAt(ms: number): readonly MachineRow[] {
   ];
 }
 
-function devicesAt(ms: number): readonly DeviceRow[] {
-  return [
-    {
-      id: "d1",
-      name: "iPhone",
-      browser: false,
-      state: ms >= PHONE_ON_AT ? "online" : "idle",
-      subline: "Safari · paired 3 days ago",
-      detail: "Can type into lanes",
-    },
-    {
-      id: "d2",
-      name: "Work laptop",
-      browser: true,
-      state: "paired",
-      subline: "app.doriterm.com · Chrome",
-      detail: "Read only",
-    },
-  ];
-}
-
-/** The Devices hub's map: build-box comes back over the relay and the phone comes on, each link changing as it does. */
 export function DevicesScene() {
   const { ms } = useSceneClock(LOOP_MS);
   return (
@@ -99,12 +76,7 @@ export function DevicesScene() {
           onValueChange={noop}
           className="self-start"
         />
-        <DevicesMap
-          machines={machinesAt(ms)}
-          devices={devicesAt(ms)}
-          stored={() => null}
-          actions={{ addMachine: noop, revoke: noop, disconnect: null }}
-        />
+        <DevicesMap machines={machinesAt(ms)} actions={{ addMachine: noop, disconnect: null }} />
       </div>
     </section>
   );

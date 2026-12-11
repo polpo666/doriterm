@@ -19,6 +19,7 @@
   },
   "scripts": {
     "start": "bun src/cli.ts",
+    "build": "bun scripts/build-host.ts",
     "bench": "bun scripts/bench.ts"
   },
   "dependencies": {

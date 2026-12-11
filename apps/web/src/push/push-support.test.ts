@@ -16,7 +16,6 @@ describe("where push can be turned on", () => {
     ["a desktop browser", browser, "supported"],
     ["an iPhone Home Screen app", { ...browser, ios: true, standalone: true }, "supported"],
     ["a Safari tab on iPhone (no PushManager there)", { ...browser, push: false, ios: true }, "install-first"],
-    ["the desktop shell's app: scheme", { ...browser, protocol: "app:" }, "desktop-app"],
     ["a browser without push", { ...browser, push: false }, "unsupported"],
     ["the Android app, whose web view has no push manager", { ...browser, native: true, push: false }, "supported"],
     [

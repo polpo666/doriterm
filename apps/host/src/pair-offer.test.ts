@@ -1,11 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  generateHostIdentity,
-  parsePairingLink,
-  parsePairingUrl,
-  PAIRING_CODE_ATTEMPTS,
-  PAIRING_TTL_MS,
-} from "@doriface/crypto";
+import { generateHostIdentity, parsePairingUrl, PAIRING_CODE_ATTEMPTS, PAIRING_TTL_MS } from "@doriface/crypto";
 import { pairingOfferView } from "./pair-offer.ts";
 import type { PendingPairing } from "./state/pairing.ts";
 
@@ -44,10 +38,10 @@ describe("the offer a surface shows for this computer", () => {
     expect(parsed.relayUrl).toBe("wss://relay.example");
   });
 
-  test("without a hosted web app the link opens the desktop app, as the CLI now defaults (#594)", () => {
+  test("the default link opens the hosted web app", () => {
     const view = pairingOfferView({ identity, offer: offer() });
-    expect(view.opens).toBe("desktop");
-    expect(view.link.startsWith("doriface://pair#")).toBe(true);
+    expect(view.opens).toBe("web");
+    expect(view.link.startsWith("https://app.doriterm.com/pair#")).toBe(true);
   });
 
   test("an operator who names a web origin gets that page's link instead", () => {
@@ -56,14 +50,14 @@ describe("the offer a surface shows for this computer", () => {
     expect(view.link.startsWith("https://doriface.example/pair#")).toBe(true);
   });
 
-  test("a phone's QR link is the app host's /pair page with the desktop link's fragment (#700, #747)", () => {
+  test("a phone's QR link matches the printed pairing page", () => {
     const view = pairingOfferView({ identity, offer: offer() });
-    expect(view.link.startsWith("doriface://pair#")).toBe(true);
+    expect(view.link.startsWith("https://app.doriterm.com/pair#")).toBe(true);
     const phone = new URL(view.phoneLink);
     expect(`${phone.origin}${phone.pathname}`).toBe("https://app.doriterm.com/pair");
     expect(phone.search).toBe("");
     expect(phone.hash).toBe(new URL(view.link).hash);
-    expect(parsePairingUrl(view.phoneLink)).toEqual({ ...parsePairingLink(view.link), webOrigin: phone.origin });
+    expect(view.phoneLink).toBe(view.link);
   });
 
   test("an operator's web origin is the phone's page too", () => {

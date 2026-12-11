@@ -60,6 +60,8 @@ props)` writes one.
 
 ## 3. The `doriterm.` namespace
 
+The browser pane format below is retained for reading layouts created by older versions. Current clients treat it as an unknown pane.
+
 Every Doriterm panel is named `doriterm.<name>`. herdr-app's panels have bare names, so a Doriterm kind can never take
 one of theirs, and a client can tell a Doriterm panel from someone else's by its name alone.
 
@@ -76,7 +78,7 @@ one of theirs, and a client can tell a Doriterm panel from someone else's by its
   document's own machine. `root` (the space folder the header shows `path` relative to) and `git` (its change mark,
   `M`, `A`, `D`, `R`, `U` or `?`) are set when Files opens the file (#3124). A viewer reads the file there through `machine.exec`, with the byte script shared with the
   host's MCP `file_read_bytes` (`packages/protocol/src/file-bytes.ts`), and stops at about 8 MB.
-- `url` is http or https only; the desktop shell refuses anything else (`apps/desktop/src/shared/browser.ts`). The
+- `url` is http or https only; the desktop shell refuses anything else (the historical browser pane implementation). The
   pane writes the address back to `props.url` as the page navigates, so a reload or another device reopens it there.
 - One tab per target: opening a panel whose kind and target (`path` and `on`, or `url`) are already shown selects
   that tab instead of adding another (`samePanelTarget`, `apps/web/src/workspace/layout-model.ts`).
@@ -184,7 +186,7 @@ the tabs around it, because edits replace only the nodes on their path and `pane
    `file.read`), with its grants; never through the relay and never from the client's own machine by accident.
 8. **Tests**: unit tests for its props and model; an e2e that opens it from its entry point and from a document
    another client wrote; the placeholder case is already covered for every unknown kind. A desktop-only kind gets a
-   desktop e2e on the packaged app (`apps/desktop/e2e/browser-pane.e2e.ts`).
+   a browser test for panels supported by the Web app.
 9. **Changelog** fragment and this page's table.
 
 ## 6. Limits and next

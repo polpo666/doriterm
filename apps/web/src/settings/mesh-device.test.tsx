@@ -35,12 +35,6 @@ test("all browser machines have the same row shape and no special inviter", () =
   expect(html.match(/Relay/g)).toHaveLength(2);
 });
 
-test("only the desktop shell's own computer gets the local marker", () => {
-  const html = renderToStaticMarkup(<MeshMachineList entries={entries} ownComputer="beta" retry={() => {}} />);
-  expect(html.match(/This machine/g)).toHaveLength(1);
-  expect(html.indexOf("Beta")).toBeLessThan(html.indexOf("This machine"));
-});
-
 test("one settling member changes only its own row", () => {
   const [first, second] = entries;
   if (first === undefined || second === undefined) throw new Error("the test requires two machines");

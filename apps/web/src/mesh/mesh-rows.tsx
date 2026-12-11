@@ -2,7 +2,7 @@ import { type MeshMemberStatus, meshRevokeCommand, replacedMachineText } from "@
 import { IconButton, SettingRow, TechnicalDetails, cn } from "@doriface/ui";
 import { Check, Copy, Monitor, Server } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
-import type { MeshRevoke } from "../desktop/mesh-revoke.ts";
+import type { MeshRevoke } from "../mesh/mesh-revoke.ts";
 import { describeProblem, type Problem } from "../problems/problem.ts";
 import { DisconnectMachineButton } from "./disconnect-machine.tsx";
 import { formatAge } from "../workspace/model.ts";

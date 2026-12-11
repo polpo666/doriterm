@@ -104,8 +104,6 @@ test("a dev push's expensive jobs share one group per job and per matrix cell ac
   const grouped = Object.entries(ciJobs).filter(([, job]) => job.concurrency !== undefined);
   expect(grouped.map(([id]) => id).toSorted()).toEqual([
     "android",
-    "desktop",
-    "desktop-macos",
     "install-linux",
     "install-macos",
     "ios",
@@ -321,7 +319,6 @@ test("a dev push no longer at dev's head never sends its late jobs into a shared
     "web-e2e-shard": "shard-plan",
     "install-macos": "macos-scope",
     ios: "macos-scope",
-    "desktop-macos": "macos-scope",
   } as const;
   const dev: Event = { github: { ...push.github, repository: "sisyphuslabs/doriterm" } };
   for (const [id, dep] of Object.entries(late)) {
@@ -344,7 +341,7 @@ test("a dev push no longer at dev's head never sends its late jobs into a shared
     expect({ id, nightly: runs("true", nightly), pr: runs("true", prEvent(false)) }).toEqual({
       id,
       nightly: true,
-      pr: !macos || id === "desktop-macos",
+      pr: !macos,
     });
   }
   const ci = Bun.YAML.parse(readFileSync(join(DIR, "ci.yml"), "utf8")) as {

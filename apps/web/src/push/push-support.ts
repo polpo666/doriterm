@@ -2,10 +2,10 @@ import { isNativeShell } from "../native/shell.ts";
 
 /**
  * Where web push can work here. `install-first`: iOS and iPadOS give push only to a Home Screen web app (16.4+), so a
- * Safari tab gets an install hint instead of a switch. `desktop-app`: the desktop shell runs no service worker. The
+ * Safari tab gets an install hint instead of a switch. The
  * iOS and Android apps push through APNs and FCM (#705), whatever their web view offers.
  */
-export type PushSupport = "supported" | "install-first" | "desktop-app" | "unsupported";
+export type PushSupport = "supported" | "install-first" | "unsupported";
 
 export interface SupportScope {
   readonly native: boolean;
@@ -19,7 +19,7 @@ export interface SupportScope {
 
 export function pushSupport(scope: SupportScope): PushSupport {
   if (scope.native) return "supported";
-  if (scope.protocol !== "https:" && scope.protocol !== "http:") return "desktop-app";
+  if (scope.protocol !== "https:" && scope.protocol !== "http:") return "unsupported";
   if (scope.push && scope.notifications && scope.serviceWorker) return "supported";
   return scope.ios && !scope.standalone ? "install-first" : "unsupported";
 }

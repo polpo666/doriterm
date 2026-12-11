@@ -17,10 +17,10 @@ if command -v hc >/dev/null 2>&1 || [ -e "$HOME/.local/bin/hc" ]; then
   exit 1
 fi
 
-bun run --cwd apps/desktop build:host "$target"
+bun run --cwd apps/host build "$target"
 release="$RUNNER_TEMP/release"
 mkdir -p "$release"
-cp "apps/desktop/dist/host/$target/doriface-host" "$release/doriface-host-$target"
+cp "apps/host/dist/$target/doriface-host" "$release/doriface-host-$target"
 (cd "$release" && shasum -a 256 "doriface-host-$target" > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
 service_running() {
@@ -36,7 +36,7 @@ sh apps/host/install/install.sh --from "file://$release" 2>&1 | tee "$out"
 
 "$HOME/.local/bin/hc" --version
 service_running || { echo "::error::the host service is not running after the install"; exit 1; }
-grep -q '^doriface://pair#' "$out" || { echo "::error::the install printed no pairing link"; exit 1; }
+grep -q '^https://.*/pair#' "$out" || { echo "::error::the install printed no pairing link"; exit 1; }
 grep -q '▀\|▄\|█' "$out" || { echo "::error::the install printed no QR code"; exit 1; }
 grep -q '^code        ' "$out" || { echo "::error::the install printed no pairing code"; exit 1; }
 if grep -q 'not registered with the relay\|no relay slot' "$out"; then

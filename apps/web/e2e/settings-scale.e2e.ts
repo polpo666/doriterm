@@ -16,7 +16,6 @@ const SECTIONS = [
   "Privacy",
   "Appearance",
   "Keybindings",
-  "Voice input",
 ] as const;
 
 /** A `--settings-*` length as this page resolves it, in px (#2914: one token, a fine and a coarse value). */

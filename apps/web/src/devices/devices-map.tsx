@@ -1,20 +1,12 @@
 import { Input } from "@doriface/ui";
 import { Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import type { DesktopPairedDevice } from "../desktop/pair-bridge.ts";
-import { DEVICE_STATE_LABEL, STATE_LABEL, type DeviceRow, type MachineRow } from "./devices-model.ts";
+import { STATE_LABEL, type MachineRow } from "./devices-model.ts";
 import { MapLegend, MapStats } from "./map-chrome.tsx";
-import {
-  DetailPanel,
-  DetailSheet,
-  deviceIcon,
-  machineIcon,
-  type DetailActions,
-  type MapSubject,
-} from "./map-detail.tsx";
+import { DetailPanel, DetailSheet, machineIcon, type DetailActions, type MapSubject } from "./map-detail.tsx";
 import { COMPACT_BELOW, layoutOrbit, type MapEntry, type MapMode, type OrbitLayout } from "./map-layout.ts";
 import { MapLinks } from "./map-links.tsx";
-import { deviceKey, legendTones, mapCounts, mapItems, matches, movingIds, type LinkState } from "./map-model.ts";
+import { legendTones, mapCounts, mapItems, matches, movingIds, type LinkState } from "./map-model.ts";
 import { usePausedAway, useReducedMotion, useToneChanges, useWidth } from "./map-motion.ts";
 import { HubNode, MapNode } from "./map-node.tsx";
 
@@ -36,36 +28,28 @@ function firstSubject(machines: readonly MachineRow[]): string {
 }
 
 /**
- * The Devices hub's map (#3329): one orbit after GOAT's Fleet graph. This device at the centre, every machine and
- * paired device around it with its terminals as satellites, each link styled by its state, with a lock mark on each link
+ * The Devices hub's map (#3329): one orbit after GOAT's Fleet graph. This device at the centre, with machines and their terminals around it, each link styled by its state, with a lock mark on each link
  * through the Encrypted Relay. A wide card shows the selection's panel beside the
  * orbit; a compact one opens it in a sheet. State changes restyle in place; the layout follows only who is on the map.
  */
 export function DevicesMap({
   machines,
-  devices,
-  stored,
   actions,
 }: {
   readonly machines: readonly MachineRow[];
-  readonly devices: readonly DeviceRow[];
-  readonly stored: (id: string) => DesktopPairedDevice | null;
   readonly actions: DetailActions;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const width = useWidth(frame);
   const mode: MapMode = width > 0 && width < COMPACT_BELOW ? "compact" : "wide";
   const entries = useMemo<MapEntry[]>(
-    () => [
-      ...machines.map((row) => ({ id: row.id, route: row.route, name: row.name })),
-      ...devices.map((row) => ({ id: deviceKey(row.id), route: "relay" as const, name: row.name, device: true })),
-    ],
-    [machines, devices],
+    () => machines.map((row) => ({ id: row.id, route: row.route, name: row.name })),
+    [machines],
   );
   const layout = useLayout(entries, width, mode);
   const reduced = useReducedMotion();
   usePausedAway(frame);
-  const items = useMemo(() => mapItems(machines, devices), [machines, devices]);
+  const items = useMemo(() => mapItems(machines), [machines]);
   const changes = useToneChanges(items);
   const moving = reduced ? NONE : movingIds(items);
   const [query, setQuery] = useState("");
@@ -85,13 +69,10 @@ export function DevicesMap({
     ]),
   );
   const machineOf = new Map(machines.map((row) => [row.id, row]));
-  const deviceOf = new Map(devices.map((row) => [deviceKey(row.id), row]));
   const chosen = picked ?? firstSubject(machines);
   const subject: MapSubject = (() => {
     const machine = machineOf.get(chosen);
     if (machine !== undefined) return { kind: "machine", row: machine };
-    const device = deviceOf.get(chosen);
-    if (device !== undefined) return { kind: "device", row: device, stored: stored(device.id) };
     return { kind: "self" };
   })();
   const select = (id: string) => {
@@ -141,22 +122,15 @@ export function DevicesMap({
                   const state = states.get(node.id);
                   if (item === undefined || state === undefined) return null;
                   const machine = machineOf.get(node.id);
-                  const device = deviceOf.get(node.id);
-                  const word =
-                    machine !== undefined
-                      ? STATE_LABEL[machine.state]
-                      : device !== undefined
-                        ? DEVICE_STATE_LABEL[device.state]
-                        : "";
-                  const detail = machine?.detail ?? device?.subline ?? "";
+                  if (machine === undefined) return null;
+                  const word = STATE_LABEL[machine.state];
+                  const detail = machine.detail;
                   const attention = item.tone === "connecting" || item.tone === "login" || item.tone === "unreachable";
                   return (
                     <MapNode
                       key={node.id}
                       node={node}
-                      icon={
-                        machine !== undefined ? machineIcon(machine) : device !== undefined ? deviceIcon(device) : null
-                      }
+                      icon={machineIcon(machine)}
                       name={item.name}
                       line={[word, detail].filter((part) => part !== "").join(" · ")}
                       word={word}

@@ -4,9 +4,6 @@ import { join } from "node:path";
 import { bunshinClient } from "./src/bunshin/client.ts";
 import { enroll, type EnrollOptions } from "./src/enroll.ts";
 import { browserHostApi } from "./src/browser-host.ts";
-import { browserOpen } from "./src/browser-open.ts";
-import { browserZoom } from "./src/browser-zoom.ts";
-import { browserPaneApi } from "./src/browser-pane.ts";
 import { hcEvents, type EventSource } from "./src/events.ts";
 import { hcClient } from "./src/hc/client.ts";
 import { protectPersonsTerminals } from "./src/hc/guard.ts";
@@ -176,9 +173,6 @@ export const connect = (options: ConnectOptions = {}) => {
     net: netApi(socket, caller),
     browser: {
       ...browserHostApi({ rpc, socket, caller, events: eventSource }),
-      ...browserPaneApi({ rpc, caller, events: eventSource }),
-      open: browserOpen(windowDeps),
-      zoom: browserZoom(windowDeps),
     },
     host: hostApi(control, where, hostState, systemdJournal(machineFor(rpc, LOCAL, caller))),
     mesh: {

@@ -9,7 +9,7 @@ import type { TelemetryEnv } from "@doriface/telemetry";
 import { HOST_VERSION } from "../host-types.ts";
 import type { HostTelemetrySurface } from "./host-telemetry.ts";
 
-/** Set by apps/desktop/scripts/build-host.ts (`bun build --define`) for a release build only, from SENTRY_DSN_HOST. */
+/** Set by apps/host/scripts/build-host.ts (`bun build --define`) for a release build only, from SENTRY_DSN_HOST. */
 declare const DORIFACE_SENTRY_DSN: string | undefined;
 
 /** A release build carries the DSN; a local, CI or self-built host has none and so never reports. */

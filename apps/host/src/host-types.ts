@@ -1,4 +1,4 @@
-import release from "../../desktop/package.json" with { type: "json" };
+import release from "../../../package.json" with { type: "json" };
 import type { MeshStatus } from "@doriface/protocol";
 import type { PlanPolicy } from "@doriface/policy";
 import type { CreateSocket, TrafficClass } from "@doriface/relay-client";
@@ -8,12 +8,12 @@ import type { AgentSkill } from "./skill/skill-host.ts";
 import type { PairingSlotRegistrar } from "./pairing-slots.ts";
 import type { HostEvents } from "./telemetry/host-events.ts";
 
-/** Set by apps/desktop/scripts/build-host.ts (`bun build --define`) to the version a release builds, prerelease included. */
+/** Set by apps/host/scripts/build-host.ts (`bun build --define`) to the version a release builds, prerelease included. */
 declare const DORIFACE_BUILD_VERSION: string | undefined;
 
 /**
  * The version this host reports on /healthz, in its start-up line and for --version: the build's, else the version in
- * apps/desktop/package.json, which is the one source of the release version (.github/scripts/release-version.ts).
+ * the root package.json, which is the one source of the release version (.github/scripts/release-version.ts).
  */
 export const HOST_VERSION: string =
   typeof DORIFACE_BUILD_VERSION === "string" ? DORIFACE_BUILD_VERSION : release.version;

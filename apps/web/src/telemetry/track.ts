@@ -101,10 +101,6 @@ export function trackOnboardingStep(step: OnboardingStep): void {
 }
 
 /** "Use this computer": `failureCode` is the shell's failure code, null once the host started. */
-export function trackHostStart(failureCode: string | null, durationMs: number, attempt: number): void {
-  withJourney((journey) => journey.trackHostStart(failureCode, durationMs, attempt));
-}
-
 export function trackScanResult(end: ScanEnd, durationMs: number): void {
   withJourney((journey) => journey.trackScanResult(end, durationMs));
 }
@@ -124,11 +120,6 @@ export function trackNotificationStep(step: NotificationStep): void {
 /** A session carried on over a new socket instead of opened anew. */
 export function trackSessionResumed(path: "relay" | "direct" | "loopback"): void {
   withJourney((journey) => journey.trackSessionResumed(path));
-}
-
-/** A page finished loading in a browser pane: a count for the day, never its address. */
-export function trackBrowserLoad(): void {
-  withJourney((journey) => journey.trackBrowserLoad());
 }
 
 /** How many agent terminals the agents list shows now: the day keeps the most. */

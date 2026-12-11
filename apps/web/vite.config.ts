@@ -11,14 +11,13 @@ import { CODE_CHUNKS, isCodeChunk } from "./src/pwa/code-chunks.ts";
 const launchTheme = resolveTheme(BUILTIN_PALETTES.nord);
 
 /**
- * The version this build is (#1556): DORIFACE_BUILD_VERSION when a build is given one (release.yml's desktop job sets
- * it to the version .github/scripts/release-version.ts resolved, prerelease included), else apps/desktop/package.json's,
+ * The version this build is (#1556): DORIFACE_BUILD_VERSION when a build is given one (the release workflow sets
+ * it to the version .github/scripts/release-version.ts resolved, prerelease included), else the root package.json's,
  * which every release tag must match. The host picks its HOST_VERSION the same way (apps/host/src/host-types.ts).
  */
 const buildVersion: string =
   process.env["DORIFACE_BUILD_VERSION"] ||
-  (JSON.parse(readFileSync(new URL("../desktop/package.json", import.meta.url), "utf8")) as { version: string })
-    .version;
+  (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 /** Settings and /build.json use the same metadata for this bundle. */
 const build = {

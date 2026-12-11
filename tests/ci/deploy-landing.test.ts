@@ -89,10 +89,8 @@ test("the page frames the mockup at its folder index, which the host serves with
     "/mockup/?view=desktop",
     "/mockup/?view=phone",
     "/mockup/?view=workspace",
-    "/mockup/?view=browser",
     "/mockup/?view=files",
     "/mockup/?view=phone-agents",
-    "/mockup/?view=agents",
     "/mockup/?view=devices",
   ]);
   expect(readFileSync(join(ROOT, "apps", "landing", "mockup", "index.html"), "utf8")).toContain("/src/mockup/main.tsx");

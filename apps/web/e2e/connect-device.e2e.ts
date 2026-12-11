@@ -59,56 +59,23 @@ test("asking for a phone invite and then a computer's command shows the command"
   await expect(dialog.getByText("No join command")).toHaveCount(0);
 });
 
-// The AI agent tab needs this computer's pairing offer, which the desktop shell relays; a browser run has no shell, so
-// these cases stand one in that answers with a live offer.
-const stubPairBridge = (page: Page) =>
-  page.addInitScript(() => {
-    const offer = {
-      code: "JYQZVBSS",
-      link: "doriface://pair#h=4belvqxk2mja7ntd3r5c6wyezu&k=Q2pX0n&s=ab&r=wss%3A%2F%2Frelay.doriterm.com",
-      opens: "desktop",
-      hostId: "4belvqxk2mja7ntd3r5c6wyezu",
-      fingerprint: "3FA9 4C0E 7B21 D855",
-      expiresAt: Date.now() + 600_000,
-      slot: "registered",
-      codeUsable: true,
-    };
-    Object.assign(window, { doriface: { pairOffer: async () => ({ state: "pending", offer }) } });
-  });
-
 const openAgentTab = async (page: Page, path: string) => {
   await page.goto(path);
   await page.getByRole("button", { name: "Connect a device" }).first().click({ timeout: 60_000 });
   const dialog = page.getByRole("dialog", { name: "Connect a device" });
   await switchConnectTab(dialog, "AI agent");
-  await expect(dialog.getByLabel("OmO prompt")).toBeVisible({ timeout: 20_000 });
+  await expect(dialog.getByText("doriface-host mcp on", { exact: true })).toBeVisible();
   return dialog;
 };
 
-test("the AI agent tab leads with OmO, then any other agent's prompt, then the agents set up by hand", async ({
-  page,
-}) => {
-  await stubPairBridge(page);
-  const dialog = await openAgentTab(page, "/");
-  const order = await dialog
-    .locator("h3")
-    .evaluateAll((headings) => headings.map((heading) => heading.textContent?.trim()));
-  expect(order.slice(0, 3)).toEqual(["OmO", "Any other agent", "Or set it up by hand"]);
-  await expect(dialog.getByRole("region", { name: "OmO" })).toContainText("~/.omo/agent/mcp.json");
-  await expect(dialog.getByText(/one-time pairing secret: it works once, for 10 minutes/)).toBeVisible();
-  // One segment is the active one: pressed, and the only one filled once its colour transition has run.
-  const segments = dialog.getByRole("group", { name: "What to connect" }).getByRole("button");
-  await expect(segments.filter({ hasText: "AI agent" })).toHaveAttribute("aria-pressed", "true");
-  await expect
-    .poll(() => segments.evaluateAll((all) => all.map((each) => getComputedStyle(each).backgroundColor)))
-    .toEqual(["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)", expect.not.stringMatching(/^rgba\(0, 0, 0, 0\)$/)]);
+test("the AI agent tab shows how to enable MCP on the host", async ({ page }) => {
+  await openAgentTab(page, "/");
 });
 
 for (const width of [390, 320] as const) {
   test(`at ${width} the AI agent tab is a sheet down to the bottom edge, with Done in view at its end`, async ({
     page,
   }) => {
-    await stubPairBridge(page);
     await page.setViewportSize({ width, height: 844 });
     const dialog = await openAgentTab(page, "/settings#machines");
     const box = await dialog.boundingBox();

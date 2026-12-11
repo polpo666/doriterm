@@ -1,5 +1,4 @@
 import { TelemetryConsentDialog } from "@doriface/ui";
-import { openPolicyLink } from "../desktop/telemetry-bridge.ts";
 import { ENV_DISABLED_REASON, TELEMETRY_LINKS } from "./feature-flag.ts";
 import { telemetryConsentStore, trackConsentDecided, useTelemetryConsent } from "./runtime.ts";
 
@@ -23,7 +22,7 @@ export function TelemetryConsentGate() {
       telemetryUrl={TELEMETRY_LINKS.telemetry}
       usageDisabledReason={status.envDisabled ? ENV_DISABLED_REASON : undefined}
       crashDisabledReason={status.sentryEnvDisabled ? ENV_DISABLED_REASON : undefined}
-      onOpenLink={openPolicyLink}
+      onOpenLink={(href) => window.open(href, "_blank", "noopener,noreferrer")}
       onSubmit={(choice) => {
         const usageAnalytics = choice.usageAnalytics === "accepted";
         const crashReporting = choice.crashReporting === "accepted";

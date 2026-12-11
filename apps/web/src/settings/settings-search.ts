@@ -62,7 +62,6 @@ const SECTION_WORDS: Readonly<Record<SectionId, readonly string[]>> = {
     "herdr-app theme",
   ],
   keybindings: ["shortcuts", "shortcut", "bindings", "import keybindings"],
-  voice: ["dictation", "dictate", "speech recognition", "microphone", "language"],
   privacy:
     typeof __DORITERM_BUILD_WITH_TELEMETRY__ === "undefined" || __DORITERM_BUILD_WITH_TELEMETRY__
       ? [

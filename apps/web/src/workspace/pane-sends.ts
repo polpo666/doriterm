@@ -13,7 +13,7 @@ export interface PaneSends {
   readonly typeWhenShown: (address: string, text: string) => void;
 }
 
-/** The input path of every mounted pane, so input from outside a pane (dictation) reaches the right terminal. */
+/** The input path of every mounted pane, so input from outside a pane reaches the right terminal. */
 export function usePaneSends(): PaneSends {
   const [sends] = useState(() => {
     const live = new Map<string, TerminalPort>();

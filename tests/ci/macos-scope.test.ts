@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { scope } from "../../.github/scripts/macos-scope.ts";
 
-const none = { desktop: false, ios: false, install: false };
-const every = { desktop: true, ios: true, install: true };
+const none = { ios: false, install: false };
+const every = { ios: true, install: true };
 
 test("a web-only or docs-only push takes no Mac", () => {
   expect(scope("push", ["apps/landing/src/index.ts", "docs/notes.md", "README.md"])).toEqual(none);
@@ -26,14 +26,13 @@ test("a change under a shared input, or one that cannot be read, runs every macO
 
 test("an app change runs only the macOS targets built from it", () => {
   expect(scope("push", ["apps/mobile/ios/App/AppDelegate.swift"])).toEqual({ ...none, ios: true });
-  expect(scope("push", ["apps/web/src/main.ts"])).toEqual({ ...none, desktop: true, ios: true });
-  expect(scope("push", ["apps/host/src/main.ts"])).toEqual({ ...none, desktop: true, install: true });
+  expect(scope("push", ["apps/web/src/main.ts"])).toEqual({ ...none, ios: true });
+  expect(scope("push", ["apps/host/src/main.ts"])).toEqual({ ...none, install: true });
   expect(scope("push", [".github/scripts/install-smoke.sh"])).toEqual({ ...none, install: true });
 });
 
 test("a pull request is scoped by what it changes, as a push is (#3330)", () => {
-  expect(scope("pull_request", ["apps/desktop/src/main/main.ts"])).toEqual({ ...none, desktop: true, install: true });
-  expect(scope("pull_request", ["apps/web/src/main.ts"])).toEqual({ ...none, desktop: true, ios: true });
+  expect(scope("pull_request", ["apps/web/src/main.ts"])).toEqual({ ...none, ios: true });
   expect(scope("pull_request", ["docs/notes.md"])).toEqual(none);
   expect(scope("pull_request", null)).toEqual(every);
 });

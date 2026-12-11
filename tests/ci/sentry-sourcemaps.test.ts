@@ -18,7 +18,6 @@ const SHIPS = (step: Step): boolean =>
 const jobs: readonly [string, string, readonly string[]][] = [
   ["deploy-web.yml", "build", ["apps/web/dist"]],
   ["release.yml", "web", ["apps/web/dist"]],
-  ["release.yml", "desktop", ["apps/web/dist", "apps/desktop/dist/app"]],
 ];
 
 for (const [file, jobName, dirs] of jobs) {

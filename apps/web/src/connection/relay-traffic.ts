@@ -1,14 +1,8 @@
 import { parseTrafficClass, TRAFFIC_QUERY, type TrafficClass } from "@doriface/relay-client";
 import { guardedLocalStorage, type StorageLike } from "../storage/guarded.ts";
 
-/** Persisted opt-in relay traffic class (`test` or `internal`) for this browser/mobile/desktop device (#3463). */
+/** Persisted opt-in relay traffic class (`test` or `internal`) for this browser or mobile device (#3463). */
 export const RELAY_TRAFFIC_STORAGE_KEY = "doriface.relayTraffic";
-
-function desktopRelayTraffic(scope: object): TrafficClass | undefined {
-  const bridge: unknown = Reflect.get(scope, "doriface");
-  if (typeof bridge !== "object" || bridge === null) return undefined;
-  return parseTrafficClass(Reflect.get(bridge, "relayTraffic"));
-}
 
 function queryRelayTraffic(scope: object): string | null {
   const loc: unknown = Reflect.get(scope, "location");
@@ -39,15 +33,13 @@ export function captureRelayTraffic(
 
 /**
  * Resolves the optional relay traffic bucket for outbound client dials:
- * desktop shell env (`DORIFACE_RELAY_TRAFFIC`) > page query `?traffic=` > saved opt-in in localStorage.
+ * The page query takes precedence over the saved setting.
  * Normal users have none set and return `undefined`.
  */
 export function resolveRelayTraffic(
   scope: object = globalThis,
   storage: StorageLike = guardedLocalStorage(),
 ): TrafficClass | undefined {
-  const fromDesktop = desktopRelayTraffic(scope);
-  if (fromDesktop !== undefined) return fromDesktop;
   const fromQuery = parseTrafficClass(queryRelayTraffic(scope));
   if (fromQuery !== undefined) return fromQuery;
   return parseTrafficClass(storage.getItem(RELAY_TRAFFIC_STORAGE_KEY));

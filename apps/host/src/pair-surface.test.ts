@@ -34,7 +34,7 @@ describe("this computer's pairing offer", () => {
     const opened = await offers.open();
     if (opened.state !== "pending") throw new Error(`opened ${opened.state}`);
     expect(opened.offer.code).toHaveLength(8);
-    expect(opened.offer.link.startsWith("doriface://pair#")).toBe(true);
+    expect(opened.offer.link.startsWith("https://app.doriterm.com/pair#")).toBe(true);
     const state = offers.state();
     if (state.state !== "pending") throw new Error(`state ${state.state}`);
     expect(state.offer.code).toBe(opened.offer.code);

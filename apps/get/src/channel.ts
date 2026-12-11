@@ -84,3 +84,13 @@ export async function resolveChannel(bucket: ReleaseBucket, channel: Channel): P
   if (beta === null || stable === null) return beta ?? stable;
   return compareVersions(beta.version, stable.version) >= 0 ? beta : stable;
 }
+
+/**
+ * Whether the channel has never had a pointer: beta follows stable, so beta counts only when neither has one. A channel
+ * whose versions are all yanked has a pointer, and is never sent to GitHub's latest release (which could be the yank).
+ */
+export async function neverPublished(bucket: ReleaseBucket, channel: Channel): Promise<boolean> {
+  const channels: readonly Channel[] = channel === "beta" ? ["stable", "beta"] : ["stable"];
+  const heads = await Promise.all(channels.map((name) => bucket.head(pointerKey(name))));
+  return heads.every((head) => head === null);
+}

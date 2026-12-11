@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import { desktopBridge } from "../desktop/bridge.ts";
 
 /** Chromium's `beforeinstallprompt` event: the browser's own install dialog, usable once. */
 export interface InstallPrompt {
@@ -9,8 +8,6 @@ export interface InstallPrompt {
 export interface InstallFacts {
   /** Already running as an installed app (display-mode standalone, or iOS's home-screen web app). */
   readonly installed: boolean;
-  /** Inside doriface's desktop shell, which is already an app. */
-  readonly desktop: boolean;
   /** iPhone or iPad, where Safari installs through Share > Add to Home Screen and has no prompt event. */
   readonly ios: boolean;
   readonly prompt: InstallPrompt | null;
@@ -23,7 +20,7 @@ export type InstallOffer =
   | null;
 
 export function installOffer(facts: InstallFacts): InstallOffer {
-  if (facts.installed || facts.desktop) return null;
+  if (facts.installed) return null;
   if (facts.prompt !== null) return { kind: "prompt", prompt: facts.prompt };
   return facts.ios ? { kind: "ios" } : null;
 }
@@ -50,7 +47,6 @@ let offer: InstallOffer = null;
 function refresh(): void {
   offer = installOffer({
     installed: installed || runsInstalled(),
-    desktop: desktopBridge() !== null,
     ios: isIos(),
     prompt: deferred,
   });

@@ -1,10 +1,4 @@
 {
-  "apps/desktop/test/preload-update-status.test.ts": {
-    "doriterm-testing/no-module-mock": 1
-  },
-  "apps/desktop/test/updater.test.ts": {
-    "doriterm-testing/no-fixed-sleep": 1
-  },
   "apps/host/install/install-mac.test.ts": {
     "doriterm-testing/no-flake-masking": 2
   },
@@ -187,20 +181,14 @@
   "apps/web/e2e/worker-host.hc.test.ts": {
     "doriterm-testing/no-flake-masking": 1
   },
-  "apps/web/src/connection/direct-budget.test.ts": {
-    "doriterm-testing/no-flake-masking": 1
-  },
-  "apps/web/src/connection/direct-path.test.ts": {
-    "doriterm-testing/no-flake-masking": 8
-  },
   "apps/web/src/connection/relay-only.test.ts": {
-    "doriterm-testing/no-flake-masking": 4
+    "doriterm-testing/no-flake-masking": 2
   },
   "apps/web/src/connection/relay-path.test.ts": {
     "doriterm-testing/no-flake-masking": 4
   },
   "apps/web/src/push/push-route.test.ts": {
-    "doriterm-testing/no-flake-masking": 3
+    "doriterm-testing/no-flake-masking": 2
   },
   "apps/web/src/terminal/hangul-width-parity.hc.test.ts": {
     "doriterm-testing/no-flake-masking": 2

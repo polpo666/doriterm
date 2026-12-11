@@ -14,16 +14,8 @@ import {
   splitEvenly,
 } from "@doriface/protocol/layout";
 import { isJsonObject } from "@doriface/protocol";
-import {
-  paneAddress,
-  readUiDoc,
-  withEndpoint,
-  withHold,
-  type BrowserEndpoint,
-  type UiDoc,
-} from "@doriface/protocol/panels";
+import { paneAddress, readUiDoc, withHold, type UiDoc } from "@doriface/protocol/panels";
 import { useCallback } from "react";
-import { BROWSER_MOD } from "../browser/browser-kind.ts";
 import { tabKey } from "../layout/view.ts";
 import { type TelemetryFeature, trackFeatureUsed } from "../telemetry/track.ts";
 import { VIEWER_MODS } from "../viewer/viewer-kind.ts";
@@ -49,7 +41,7 @@ export interface OpenPanelOptions {
   readonly beside?: boolean;
 }
 
-/** Panels of this machine's layout (Devices, viewers, browser): panes that show something other than a terminal (#3091). */
+/** Panels of this machine's layout (Devices and viewers): panes that show something other than a terminal (#3091). */
 export interface Panels {
   /**
    * Shows the panel `mod` with these props: its tab when the document has one for the same target, else a new tab
@@ -60,17 +52,12 @@ export interface Panels {
   readonly closePanel: (key: string, pane: string) => Promise<unknown>;
   /** Merges `props` into a panel's `content.props`, keeping every other key of the block as another client wrote it. */
   readonly setPanelProps: (key: string, pane: string, props: JsonObject) => Promise<unknown>;
-  /** Writes where this app listens into an agent's grant on a browser pane, while the grant still has `grantKey` (#3207). */
-  readonly answerGrant: (key: string, pane: string, grantKey: string, endpoint: BrowserEndpoint) => Promise<unknown>;
   /** Removes the agent's hold on a pane: the person took it back. */
   readonly takeBack: (key: string, pane: string) => Promise<unknown>;
 }
 
-/** The panes whose opening counts as a feature put to use (`omo.feature`): the browser and the file viewers. */
-const PANE_FEATURES = new Map<string, TelemetryFeature>([
-  [BROWSER_MOD, "browser_pane"],
-  ...Object.values(VIEWER_MODS).map((mod): [string, TelemetryFeature] => [mod, "file_viewer"]),
-]);
+/** The panes whose opening counts as a feature put to use (`omo.feature`): the file viewers. */
+const PANE_FEATURES = new Map<string, TelemetryFeature>(Object.values(VIEWER_MODS).map((mod) => [mod, "file_viewer"]));
 
 export function usePanels({ active, tabs, layoutOf, show, focused }: PanelDeps): Panels {
   const openBeside = useCallback(
@@ -198,15 +185,10 @@ export function usePanels({ active, tabs, layoutOf, show, focused }: PanelDeps):
     },
     [layoutOf, tabs],
   );
-  const answerGrant = useCallback(
-    (key: string, pane: string, grantKey: string, endpoint: BrowserEndpoint): Promise<unknown> =>
-      editHold(key, pane, (ui, address) => withEndpoint(ui, address, grantKey, endpoint)),
-    [editHold],
-  );
   const takeBack = useCallback(
     (key: string, pane: string): Promise<unknown> => editHold(key, pane, (ui, address) => withHold(ui, address, null)),
     [editHold],
   );
 
-  return { openPanel, closePanel, setPanelProps, answerGrant, takeBack };
+  return { openPanel, closePanel, setPanelProps, takeBack };
 }

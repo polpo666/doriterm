@@ -112,11 +112,7 @@ for (const theme of ["night", "day"] as const) {
         expect(splitBox.y, "split button clears --safe-top").toBeGreaterThanOrEqual(59);
 
         // Bug 1 assertions: "Type in a field" is pinned in Actions (not missing, not duplicated in Keys)
-        expect(await actionLabels(page)).toEqual([
-          "Type in a field",
-          expect.stringMatching(/^Dictate into /),
-          "Show keyboard",
-        ]);
+        expect(await actionLabels(page)).toEqual(["Type in a field", "Show keyboard"]);
         expect(await stripLabels(page)).not.toContain("Type in a field");
 
         const composeBtn = keysBar(page).getByRole("button", { name: "Type in a field", exact: true });
@@ -265,9 +261,5 @@ for (const theme of ["night", "day"] as const) {
 // Keep fresh-bar check too (no custom seed)
 test("bug 1 fresh bar: Type in a field is pinned without Settings", async ({ page }) => {
   await openPhoneTerminal(page, 390);
-  expect(await actionLabels(page)).toEqual([
-    "Type in a field",
-    expect.stringMatching(/^Dictate into /),
-    "Hide keyboard",
-  ]);
+  expect(await actionLabels(page)).toEqual(["Type in a field", "Hide keyboard"]);
 });

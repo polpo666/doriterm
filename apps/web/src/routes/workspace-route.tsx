@@ -4,16 +4,13 @@ import { PlugZap } from "lucide-react";
 import { hostFailure } from "../connection/host-failure.ts";
 import { isConfigured, staysOnThisComputer } from "../connection/settings.ts";
 import { connectionStore, useConnection } from "../connection/store.ts";
-import { desktopBridge, type HostStartFailure } from "../desktop/bridge.ts";
-import { startFailure, startThisComputer } from "../desktop/local-host.ts";
 import { FirstRun } from "../pair/first-run.tsx";
-import { HostStartNotice } from "../pair/host-start-notice.tsx";
 import { useOnline } from "../pwa/use-online.ts";
 import { QuietBusy } from "../terminal/quiet-busy.tsx";
 import { trackManualRetry } from "../telemetry/track.ts";
 import { ConnectingState } from "./connecting-state.tsx";
 import { useBootSettled } from "../connection/boot-state.ts";
-import { Suspense, useContext, useState } from "react";
+import { Suspense, useContext } from "react";
 import { ActionsPaused } from "../keys/dispatcher.ts";
 import { restoreMembership } from "../mesh/membership-lifecycle.ts";
 import { useBrowserMembership, useMembershipFailure } from "../mesh/membership-state.ts";
@@ -26,27 +23,8 @@ import { preloadable } from "./preloadable.tsx";
 const workspace = preloadable(() => import("../workspace/workspace.tsx").then((module) => module.Workspace));
 const Workspace = workspace.Component;
 // A device that already names a host opens on the workspace: its code loads with the app, so the first draw of it does
-// not suspend and then wait out React's 300 ms Suspense fallback throttle (#3459 S5, a desktop launch's largest step).
+// not suspend and then wait out React's 300 ms Suspense fallback throttle.
 if (isConfigured(connectionStore.settings)) void workspace.preload();
-
-/** This computer's host did not start at launch: why, with Retry to start it again and Settings to choose another. */
-function HostStartFailed({ failure }: { readonly failure: HostStartFailure }) {
-  const [retrying, setRetrying] = useState(false);
-  const retry = (): void => {
-    const bridge = desktopBridge();
-    if (bridge === null) return;
-    setRetrying(true);
-    startThisComputer(bridge, connectionStore).catch((cause: unknown) => {
-      setRetrying(false);
-      connectionStore.hostStartFailed(startFailure(cause));
-    });
-  };
-  return (
-    <main className="grid min-h-dvh place-items-center p-6">
-      <HostStartNotice failure={failure} retrying={retrying} onRetry={retry} settings />
-    </main>
-  );
-}
 
 /** The workspace once connected (and while it reconnects); otherwise what is happening and the next step. */
 export function WorkspaceRoute() {
@@ -99,18 +77,11 @@ export function WorkspaceRoute() {
     );
   }
 
-  if (state.phase === "host-failed")
-    return (
-      <>
-        <HostStartFailed failure={state.failure} />
-        {notices}
-      </>
-    );
   // Nothing chosen yet: always the first-run steps, so being offline is never a dead end (#216).
   if (state.phase === "unconfigured")
     return (
       <>
-        <FirstRun offline={!online} />
+        <FirstRun />
         {notices}
       </>
     );

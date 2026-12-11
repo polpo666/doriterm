@@ -8,7 +8,7 @@ import { type Clock, monotonicClock } from "./mesh/clock.ts";
 import { HC_STOP_GRACE_MS, type HcTarget } from "./mesh/hc-machines.ts";
 import { type MeshOfferService, serveMeshOffers } from "./mesh/offer-doc.ts";
 import { publishMeshStatusOnCore, type MeshStatusPublisher } from "./mesh/status-publisher.ts";
-import { pairingArtifact } from "./pair-link.ts";
+import { meshInviteLink } from "./pair-link.ts";
 import { type RelayUsage, relayUsageDoc } from "./relay/relay-usage.ts";
 import { skillHooks } from "./skill/skill-host.ts";
 import type { PendingPairing } from "./state/pairing.ts";
@@ -79,7 +79,7 @@ export function coreWriters({ core, options, e2ee, meshStatus, refreshMeshLines,
     if (own && deviceOfferOpen(e2ee.pairing.read(), Date.now())) throw new Error(DEVICE_OFFER_OPEN);
     const offer = await e2ee.hostMesh.pair(!client);
     const keys = e2ee.identity;
-    const link = pairingArtifact(
+    const link = meshInviteLink(
       {
         hostId: keys.hostId,
         noiseStaticPub: keys.noise.publicKey,
@@ -89,7 +89,7 @@ export function coreWriters({ core, options, e2ee, meshStatus, refreshMeshLines,
         mesh: true,
       },
       undefined,
-    ).url;
+    );
     return { link, expiresAt: offer.expiresAt };
   };
   started(

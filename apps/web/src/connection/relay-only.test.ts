@@ -8,7 +8,6 @@ import { join } from "node:path";
 import { type PairingOffer, parsePairingFragment } from "../pair/fragment.ts";
 import { pairAndRemember, type RememberedHost } from "../pair/handshake.ts";
 import { connect, type OpenConnection } from "./connect.ts";
-import { installShellForwarder } from "./direct-forward.test-support.ts";
 import { DEFAULT_SETTINGS } from "./settings.ts";
 import { SuitePins } from "./suite-pins.ts";
 import { memoryStore } from "../storage/idb.ts";
@@ -27,7 +26,6 @@ let bridge: RelayClientBridge;
 let hc: HcSession;
 let host: Host;
 let saved: RememberedHost;
-let lanUrl: string;
 
 async function newOffer(): Promise<{ readonly link: PairingOffer; readonly code: string }> {
   const args = ["pair", "--no-qr", "--web-origin", "https://web.example", "--state-dir", stateDir];
@@ -77,8 +75,6 @@ beforeAll(async () => {
     log: () => {},
   });
   await relay.answers.next();
-  lanUrl = host.e2ee?.lanUrls[0] ?? "";
-  if (lanUrl === "") throw new Error("a host with a LAN listener named no direct URL");
   const { link } = await newOffer();
   const remembered: RememberedHost[] = [];
   await pairAndRemember(link, "phone", (entry) => remembered.push(entry), deps);
@@ -108,9 +104,7 @@ describe("a browser has no direct path (#1381 §8)", () => {
     try {
       const before = relayDials();
       const opened: OpenConnection = await connect(settingsWith(canary.url), undefined, deps);
-      // No reason means no attempt at all: every failed direct attempt says why it failed.
       expect(opened.path).toBe("relay");
-      expect(opened.directReason).toBeUndefined();
       expect(canary.opened()).toBe(0);
       expect(relayDials()).toBe(before + 1);
       expect(opened.connection.hello.framed).toBe(true);
@@ -126,94 +120,5 @@ describe("a browser has no direct path (#1381 §8)", () => {
     expect(opened.path).toBe("loopback");
     expect(opened.connection.hello.framed).toBe(true);
     opened.connection.close();
-  }, 30_000);
-
-  test("a member with no saved direct address is never dialled direct, on either surface", async () => {
-    const browser = await connect(settingsWith(""), undefined, deps);
-    expect(browser.path).toBe("relay");
-    expect(browser.directReason).toBeUndefined();
-    browser.connection.close();
-
-    const shell = installShellForwarder();
-    try {
-      const inShell = await connect(settingsWith(""), undefined, deps);
-      expect(inShell.path).toBe("relay");
-      expect(inShell.directReason).toBeUndefined();
-      expect(shell.targets).toEqual([]);
-      inShell.connection.close();
-    } finally {
-      shell.restore();
-    }
-  }, 30_000);
-});
-
-describe("the direct path is off (#2070): the desktop shell dials no saved address either", () => {
-  test("a saved address that answers is left alone: the relay carries the session, and the shell is handed no target", async () => {
-    const shell = installShellForwarder();
-    try {
-      const before = relayDials();
-      const opened = await connect(settingsWith(lanUrl), undefined, deps);
-      // No reason means no attempt at all, as for a browser: the address was never raced.
-      expect(opened.path).toBe("relay");
-      expect(opened.directReason).toBeUndefined();
-      expect(relayDials()).toBe(before + 1);
-      expect(shell.targets).toEqual([]);
-      expect(opened.connection.hello.framed).toBe(true);
-      opened.connection.close();
-    } finally {
-      shell.restore();
-    }
-  });
-
-  test("no socket is opened to a saved address at all, and the relay carries the session", async () => {
-    const shell = installShellForwarder();
-    const canary = dialCanary();
-    try {
-      const before = relayDials();
-      const opened = await connect(settingsWith(canary.url), undefined, deps);
-      expect(opened.path).toBe("relay");
-      expect(opened.directReason).toBeUndefined();
-      expect(canary.opened()).toBe(0);
-      expect(relayDials()).toBe(before + 1);
-      expect(shell.targets).toEqual([]);
-      opened.connection.close();
-    } finally {
-      canary.stop();
-      shell.restore();
-    }
-  });
-
-  test("an address that is not even an address is left alone too: nothing is parsed, and nothing fails", async () => {
-    const shell = installShellForwarder();
-    try {
-      const opened = await connect(settingsWith("not an address at all"), undefined, deps);
-      expect(opened.path).toBe("relay");
-      expect(opened.directReason).toBeUndefined();
-      opened.connection.close();
-    } finally {
-      shell.restore();
-    }
-  });
-});
-
-describe("the desktop shell's direct path stays behind the switch (#446, #2070)", () => {
-  test("switched on for this test, the paired host races direct and the relay is not dialled", async () => {
-    const shell = installShellForwarder();
-    try {
-      const before = relayDials();
-      const opened = await connect(settingsWith(lanUrl), undefined, deps, { directPath: true });
-      expect(opened.path).toBe("direct");
-      expect(opened.connection.hello.framed).toBe(true);
-      expect(relayDials()).toBe(before);
-      opened.connection.close();
-    } finally {
-      shell.restore();
-    }
-    // The same address with no forwarder is a browser's, switch or no switch: the relay carries it, and nothing was
-    // dialled direct.
-    const browser = await connect(settingsWith(lanUrl), undefined, deps, { directPath: true });
-    expect(browser.path).toBe("relay");
-    expect(browser.directReason).toBeUndefined();
-    browser.connection.close();
   }, 30_000);
 });

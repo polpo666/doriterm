@@ -27,10 +27,8 @@ function closedBy(focused: LayoutPane, panes: readonly LayoutPane[]): string[] {
       onFocusSidebar: noop,
       onFilterSidebar: noop,
       onSession: () => true,
-      onDictate: () => true,
       onOpenFile: () => true,
       onOpenFiles: () => true,
-      onOpenBrowser: () => true,
     },
     noop,
   );

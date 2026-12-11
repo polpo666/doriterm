@@ -2,11 +2,8 @@ import type { HcConnection } from "@doriface/client";
 import type { Terminal } from "@doriface/protocol";
 import { Button, Dialog, Notice, QrCode, SegmentedControl, Spinner } from "@doriface/ui";
 import { useMemo, useState } from "react";
-import { useConnectionSettings } from "../connection/store.ts";
-import { desktopPairOffer } from "../desktop/pair-bridge.ts";
 import { InviteField } from "../pair/invite-field.tsx";
 import { qrModules } from "../pair/qr.ts";
-import { AgentInvite } from "../settings/agent-invite.tsx";
 import { JoinCommandBlock } from "./join-command-block.tsx";
 import { useJoinOffer, webInviteLink } from "./join-command.ts";
 import type { MachineEntry } from "./machines.ts";
@@ -110,8 +107,6 @@ export function ConnectDeviceDialog({ open, tab = "phone", onClose, connection, 
     setShown(tab);
   } else if (!open && openedOn !== null) setOpenedOn(null);
   const compact = useWidthTier() === "compact";
-  const settings = useConnectionSettings();
-  const pair = useMemo(() => desktopPairOffer(), []);
   return (
     <Dialog
       open={open}
@@ -141,11 +136,9 @@ export function ConnectDeviceDialog({ open, tab = "phone", onClose, connection, 
               <InviteField />
             </section>
           </>
-        ) : pair !== null && settings.mode === "loopback" ? (
-          <AgentInvite pair={pair} open={open} />
         ) : (
           <p className="text-prose text-pretty text-muted-foreground">
-            Open Doriterm on the computer your agent runs on, then come back to this tab there.
+            Enable MCP with <code>doriface-host mcp on</code> and use the paired host’s MCP endpoint.
           </p>
         )}
       </div>
