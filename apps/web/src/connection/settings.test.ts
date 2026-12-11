@@ -35,8 +35,18 @@ const CUSTOM = { ...DEFAULT_SETTINGS, relayUrl: "wss://relay.custom.invalid", ho
 /** A file written before the roster existed: its one host becomes a roster of one, selected. */
 const CUSTOM_ROSTER = { ...CUSTOM, members: [{ hostId: "h", hostName: "", hostKey: "k", directUrl: "" }] };
 
-test("a release build ignores a saved custom relay address and uses the production relay", () => {
+test("a release build ignores a saved custom relay address and uses the configured relay", () => {
   expect(loadSettings(saved(CUSTOM), { devBuild: false })).toEqual({ ...CUSTOM_ROSTER, relayUrl: DEFAULT_RELAY_URL });
+});
+
+test("a new browser uses the configured relay", () => {
+  expect(loadSettings(saved({}), { devBuild: false }).relayUrl).toBe(DEFAULT_RELAY_URL);
+});
+
+test("a non-default official relay is kept only for an already paired browser", () => {
+  const relayUrl = "wss://relay-doriface.omo.dev";
+  expect(loadSettings(saved({ ...CUSTOM, relayUrl }), { devBuild: false }).relayUrl).toBe(relayUrl);
+  expect(loadSettings(saved({ relayUrl }), { devBuild: false }).relayUrl).toBe(DEFAULT_RELAY_URL);
 });
 
 test("a dev build keeps a saved custom relay address", () => {
