@@ -1,0 +1,21 @@
+[Unit]
+Description=Doriterm Self-Hosted Relay Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=doriterm
+Group=doriterm
+StateDirectory=doriterm-relay
+ExecStart=/usr/local/bin/doriterm-relay \
+  --listen 127.0.0.1:8080 \
+  --public-origin wss://relay.example.com \
+  --db /var/lib/doriterm-relay/relay.db \
+  --require-allowlist
+Restart=on-failure
+RestartSec=2s
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
