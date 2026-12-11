@@ -47,7 +47,10 @@ export interface ConnectionSettings {
   readonly token: string;
 }
 
-export const DEFAULT_RELAY_URL = "wss://relay-doriface.omo.dev";
+const OFFICIAL_RELAY_URL = "wss://relay-doriface.omo.dev";
+// A self-hosted deployment also needs its relay's HTTPS and WSS origins in its connect-src policy.
+const DEPLOYMENT_RELAY_URL: string | undefined = import.meta.env["VITE_DORITERM_DEFAULT_RELAY_URL"];
+export const DEFAULT_RELAY_URL = DEPLOYMENT_RELAY_URL?.startsWith("wss://") ? DEPLOYMENT_RELAY_URL : OFFICIAL_RELAY_URL;
 
 export const DEFAULT_SETTINGS: ConnectionSettings = {
   mode: "relay",
@@ -90,9 +93,11 @@ const rosterOf = (saved: unknown, selected: MemberTarget): readonly MemberTarget
 /** Whether this is a dev build (vite dev): only a dev build may name another relay or switch to the loopback gateway. */
 export const DEV_BUILD: boolean = import.meta.env.DEV === true;
 
-/** The settings a build may use: a release build always reaches the production relay, whatever relay was saved. */
+/** Release builds use the configured relay and retain existing pairings on the official relay. */
 export function lockRelay(settings: ConnectionSettings, devBuild: boolean = DEV_BUILD): ConnectionSettings {
-  return devBuild || settings.relayUrl === DEFAULT_RELAY_URL ? settings : { ...settings, relayUrl: DEFAULT_RELAY_URL };
+  if (devBuild || settings.relayUrl === DEFAULT_RELAY_URL) return settings;
+  if (settings.relayUrl === OFFICIAL_RELAY_URL && settings.hostId !== "" && settings.hostKey !== "") return settings;
+  return { ...settings, relayUrl: DEFAULT_RELAY_URL };
 }
 
 function text(value: unknown, fallback: string): string {
@@ -101,8 +106,7 @@ function text(value: unknown, fallback: string): string {
 
 /**
  * Reads stored settings; anything malformed falls back field by field to the defaults, and a release build drops a saved
- * custom relay address. Refused or missing storage (bun's test runner, which loads store.ts and with it this read) gives
- * the defaults (#490, #551).
+ * relay address outside its allowed set. Refused or missing storage gives the defaults (#490, #551).
  */
 export function loadSettings(
   storage: StorageLike = guardedLocalStorage(),

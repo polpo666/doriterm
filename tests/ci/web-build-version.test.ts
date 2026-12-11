@@ -19,12 +19,15 @@ afterAll(() => {
  * `given` or, when undefined, unset (as deploy-web.yml builds what production serves), and returns that dir's
  * manifest.webmanifest.
  */
-async function builtManifest(given?: string, commit?: string): Promise<Record<string, unknown>> {
+async function builtManifest(given?: string, commit?: string, repository?: string): Promise<Record<string, unknown>> {
   const env = { ...process.env };
   delete env["DORIFACE_BUILD_VERSION"];
   delete env["DORIFACE_BUILD_COMMIT"];
+  delete env["DORIFACE_BUILD_REPOSITORY"];
+  delete env["GITHUB_REPOSITORY"];
   if (given !== undefined) env["DORIFACE_BUILD_VERSION"] = given;
   if (commit !== undefined) env["DORIFACE_BUILD_COMMIT"] = commit;
+  if (repository !== undefined) env["GITHUB_REPOSITORY"] = repository;
   const outDir = mkdtempSync(join(tmpdir(), "web-build-version-"));
   outDirs.push(outDir);
   const proc = Bun.spawn([process.execPath, "run", "build", "--outDir", outDir, "--emptyOutDir"], {
@@ -45,7 +48,7 @@ async function builtManifest(given?: string, commit?: string): Promise<Record<st
 test("the built manifest carries the version apps/desktop/package.json declares", async () => {
   const built = await builtManifest();
   expect(built["version"]).toBe(declared);
-  expect(built["build"]).toMatchObject({ version: declared, sha: null });
+  expect(built["build"]).toMatchObject({ version: declared, sha: null, repository: null });
 }, 180_000);
 
 // release.yml's desktop job sets DORIFACE_BUILD_VERSION to the resolved version, prerelease included; it wins over the
@@ -55,8 +58,9 @@ test("DORIFACE_BUILD_VERSION, when given, is the version the built manifest carr
   expect(given).not.toBe(declared);
   // deploy-web.yml sets DORIFACE_BUILD_COMMIT to the commit it deploys; its readback compares build.json's sha with it.
   const sha = "0123456789abcdef0123456789abcdef01234567";
-  const built = await builtManifest(given, sha);
+  const repository = "example/doriterm";
+  const built = await builtManifest(given, sha, repository);
   expect(built["version"]).toBe(given);
-  expect(built["build"]).toMatchObject({ version: given, sha });
+  expect(built["build"]).toMatchObject({ version: given, sha, repository });
   expect(Number.isNaN(Date.parse(String(Reflect.get(Object(built["build"]), "builtAt"))))).toBe(false);
 }, 180_000);
