@@ -41,3 +41,8 @@
 /build.json
   ! Cache-Control
   Cache-Control: no-cache
+
+# Relay settings belong to the deployment and can change without a new build.
+/deployment.json
+  ! Cache-Control
+  Cache-Control: no-store

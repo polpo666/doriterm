@@ -1,3 +1,4 @@
+import { relayDeployment } from "../deployment/relay-config.ts";
 import { guardedLocalStorage, type StorageLike } from "../storage/guarded.ts";
 export type ConnectionMode = "relay" | "loopback";
 
@@ -50,7 +51,10 @@ export interface ConnectionSettings {
 const OFFICIAL_RELAY_URL = "wss://relay-doriface.omo.dev";
 // A self-hosted deployment also needs its relay's HTTPS and WSS origins in its connect-src policy.
 const DEPLOYMENT_RELAY_URL: string | undefined = import.meta.env["VITE_DORITERM_DEFAULT_RELAY_URL"];
-export const DEFAULT_RELAY_URL = DEPLOYMENT_RELAY_URL?.startsWith("wss://") ? DEPLOYMENT_RELAY_URL : OFFICIAL_RELAY_URL;
+export const DEFAULT_RELAY_URL =
+  relayDeployment.defaultRelayUrl ??
+  (DEPLOYMENT_RELAY_URL?.startsWith("wss://") ? DEPLOYMENT_RELAY_URL : OFFICIAL_RELAY_URL);
+const compatibleRelays = new Set([OFFICIAL_RELAY_URL, ...relayDeployment.compatibleRelayUrls]);
 
 export const DEFAULT_SETTINGS: ConnectionSettings = {
   mode: "relay",
@@ -93,10 +97,10 @@ const rosterOf = (saved: unknown, selected: MemberTarget): readonly MemberTarget
 /** Whether this is a dev build (vite dev): only a dev build may name another relay or switch to the loopback gateway. */
 export const DEV_BUILD: boolean = import.meta.env.DEV === true;
 
-/** Release builds use the configured relay and retain existing pairings on the official relay. */
+/** Release builds use the configured relay and retain existing pairings on compatible relays. */
 export function lockRelay(settings: ConnectionSettings, devBuild: boolean = DEV_BUILD): ConnectionSettings {
   if (devBuild || settings.relayUrl === DEFAULT_RELAY_URL) return settings;
-  if (settings.relayUrl === OFFICIAL_RELAY_URL && settings.hostId !== "" && settings.hostKey !== "") return settings;
+  if (compatibleRelays.has(settings.relayUrl) && settings.hostId !== "" && settings.hostKey !== "") return settings;
   return { ...settings, relayUrl: DEFAULT_RELAY_URL };
 }
 

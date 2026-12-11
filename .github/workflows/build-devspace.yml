@@ -1,4 +1,4 @@
-name: Build Devspace
+name: Publish Devspace Web
 
 on:
   push:
@@ -9,14 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-devspace-${{ github.ref }}
-  cancel-in-progress: true
+  group: publish-devspace-web-${{ github.sha }}
 
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: devspace
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,20 +27,16 @@ jobs:
         with:
           node-version: 24
       - run: bun install --frozen-lockfile
-      - name: Build and verify the private web bundle
+      - name: Build and verify the generic bundle
         env:
           DORIFACE_BUILD_COMMIT: ${{ github.sha }}
-          VITE_DORITERM_DEFAULT_RELAY_URL: ${{ secrets.DEVSPACE_RELAY_URL }}
           VITE_DORITERM_TELEMETRY_ENABLED: "0"
         run: |
           set -euo pipefail
-          node -e '
-            let url;
-            try { url = new URL(process.env.VITE_DORITERM_DEFAULT_RELAY_URL); } catch { process.exit(1); }
-            if (url.protocol !== "wss:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) process.exit(1);
-          '
+          unset VITE_DORITERM_DEFAULT_RELAY_URL
           bun run --cwd apps/web build
-          grep -rqF -- "$VITE_DORITERM_DEFAULT_RELAY_URL" apps/web/dist/assets
+          jq -e '. == {}' apps/web/dist/deployment.json
+          jq -e --arg sha "$GITHUB_SHA" '.sha == $sha' apps/web/dist/build.json
           if grep -riEq --include='*.js' 'https://t\.omo\.dev|ingest\.[a-z.]*sentry\.io|Usage analytics|Delete my telemetry data|Turn off all telemetry|Error and crash diagnostics only' apps/web/dist/assets; then
             echo 'Telemetry code or controls found in the deployment bundle' >&2
             exit 1
@@ -51,25 +45,45 @@ jobs:
             echo 'Telemetry chunks found in the deployment bundle' >&2
             exit 1
           fi
-          tar --exclude='./_headers' -czf "$RUNNER_TEMP/devspace.tar.gz" -C apps/web/dist .
-      - name: Encrypt the private bundle
-        env:
-          RECIPIENT: ${{ vars.DEVSPACE_BUILD_RECIPIENT }}
-        run: |
-          set -euo pipefail
-          tool_dir=$(mktemp -d)
-          trap 'rm -rf -- "$tool_dir"' EXIT
-          curl -fsSL --retry 2 https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz -o "$tool_dir/age.tar.gz"
-          printf '%s  %s\n' 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd "$tool_dir/age.tar.gz" | sha256sum -c -
-          tar -xzf "$tool_dir/age.tar.gz" -C "$tool_dir" -- age/age
-          archive="$RUNNER_TEMP/devspace.tar.gz"
-          mkdir "$RUNNER_TEMP/encrypted"
-          "$tool_dir/age/age" -e -r "$RECIPIENT" \
-            -o "$RUNNER_TEMP/encrypted/devspace-$GITHUB_SHA.tar.gz.age" "$archive"
-          rm -f -- "$archive"
+          mkdir "$RUNNER_TEMP/devspace-release"
+          tar --exclude='./_headers' -czf "$RUNNER_TEMP/devspace-release/devspace-web.tar.gz" -C apps/web/dist .
+          cd "$RUNNER_TEMP/devspace-release"
+          sha256sum devspace-web.tar.gz > devspace-web.tar.gz.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: encrypted-devspace
-          path: ${{ runner.temp }}/encrypted/*.age
+          name: devspace-web
+          path: ${{ runner.temp }}/devspace-release/
           if-no-files-found: error
           retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: devspace-web
+      - name: Publish the commit's GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum --check devspace-web.tar.gz.sha256
+          tag="devspace-web-${GITHUB_SHA:0:12}"
+          if release=$(gh release view "$tag" --json targetCommitish,isDraft); then
+            if jq -e '.isDraft == false' <<<"$release" >/dev/null; then
+              test "$(gh release view "$tag" --json assets --jq '[.assets[].name] | sort | join(" ")')" = 'devspace-web.tar.gz devspace-web.tar.gz.sha256'
+              exit 0
+            fi
+            jq -e --arg sha "$GITHUB_SHA" '.targetCommitish == $sha' <<<"$release" >/dev/null
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
+              --title "Devspace Web ${GITHUB_SHA:0:12}" \
+              --notes "Generic Devspace Web build for commit $GITHUB_SHA. Verify the archive with the attached SHA-256 file. Serve a same-origin deployment.json to use a custom Relay and allow its HTTPS and WebSocket origins in the site's Content Security Policy."
+          fi
+          gh release upload "$tag" devspace-web.tar.gz devspace-web.tar.gz.sha256 --clobber
+          gh release edit "$tag" --draft=false --latest=false
