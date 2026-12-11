@@ -13,8 +13,8 @@ test("the terminal stack draws Powerline before any face the platform may not ha
   expect(declared).toBeDefined();
   const stack = families(declared ?? "");
   const powerline = stack.indexOf("Doriterm Powerline");
-  // JetBrains Mono stays the face for Latin and its own seven separator glyphs; the subset only fills what it lacks.
-  expect(stack[0]).toBe("JetBrains Mono Variable");
+  expect(stack[0]).toBe("Maple Mono NF CN");
+  expect(stack[1]).toBe("JetBrains Mono Variable");
   expect(powerline).toBeGreaterThan(stack.indexOf("JetBrains Mono"));
   // Before every fallback: the generic mono, the Hangul faces and the emoji faces are all after it.
   expect(powerline).toBeLessThan(stack.indexOf("ui-monospace"));

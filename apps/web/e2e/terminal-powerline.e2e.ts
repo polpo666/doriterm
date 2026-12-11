@@ -89,9 +89,7 @@ test("every Powerline separator draws a full cell of ink in a terminal (#1403)",
   }
 });
 
-test("each Powerline separator comes from a face the app ships, and U+E0A3 from its own subset (#1403)", async ({
-  page,
-}) => {
+test("each Powerline separator comes from a face the app ships, including U+E0A3 (#1403)", async ({ page }) => {
   await page.goto("/");
   await printSeparators(page);
   for (const glyph of POWERLINE) {
@@ -110,9 +108,7 @@ test("each Powerline separator comes from a face the app ships, and U+E0A3 from 
       })
       .toEqual([]);
   }
-  // JetBrains Mono 2.304 has E0A0-E0A2 and E0B0-E0B3 but no E0A3, and the icon face that used to fill that hole is
-  // 1.2 MB. The eight-glyph subset owns it, so a prompt with a separator never fetches the icon face.
-  expect((await facesOf(page, "\ue0a3")).map((face) => face.name)).toContain("Doriterm Powerline");
+  expect((await facesOf(page, "\ue0a3")).map((face) => face.name)).toContain("Maple Mono NF CN");
 });
 
 test("a terminal that draws a Powerline separator never fetches the 1.2 MB icon face (#1403)", async ({ page }) => {
@@ -124,7 +120,6 @@ test("a terminal that draws a Powerline separator never fetches the 1.2 MB icon 
   await page.goto("/");
   await printSeparators(page);
   // The print is complete, so any face a separator needed has been requested.
-  // The subset is 856 bytes, so Vite inlines it in the app's CSS and the worker precaches that: a separator needs no
-  // font request at all. The icon face is left out of the precache, so a prompt that reached for it pays 1.2 MB.
+  // Maple Mono ships the separators, so a prompt never needs the standalone Nerd Font icon face.
   expect(fonts.filter((path) => path.includes("symbols-nerd-font-mono"))).toEqual([]);
 });

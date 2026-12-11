@@ -9,6 +9,8 @@ test.use({ serviceWorkers: "block", viewport: { width: 1280, height: 720 }, devi
  * has none for the icons, #949), so each must come from a face the app ships.
  */
 const PROBES = {
+  Latin: "Maple Mono",
+  Chinese: "中文终端",
   "box drawing": "─│┌┐└┘├┤┬┴┼═║╭╮╯╰",
   blocks: "█▀▄▌▐░▒▓",
   braille: "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏",
@@ -110,6 +112,9 @@ test("symbols, spinners and icons in the terminal are drawn by faces the app shi
         faces.filter((face) => !face.bundled).map((face) => face.name),
         `${name} (${text}) drawn by a face the app does not ship`,
       ).toEqual([]);
+      if (name === "Latin" || name === "Chinese" || name === "nerd icons") {
+        expect([...new Set(faces.map((face) => face.name))], name).toEqual(["Maple Mono NF CN"]);
+      }
       console.log(`${name}: ${[...new Set(faces.map((face) => face.name))].join(", ")}`);
     }
   } finally {

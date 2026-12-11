@@ -4,6 +4,13 @@ Cut from upstream releases with fontTools `pyftsubset` (`--flavor=woff2 --layout
 `../terminal-fonts.css` lists the characters the page takes from its file; every listed character is in the file
 (Noto Sans Math's file holds 15 more that no range names).
 
+The default terminal family uses [Maple Mono NF CN v7.9](https://github.com/subframe7536/maple-font/releases/tag/v7.9)
+under the SIL Open Font License 1.1 (`LICENSE-maple-mono.txt`). The eight `maple-mono-nf-cn-*.woff2` files
+come from the Regular, Bold, Italic and BoldItalic TTFs in `MapleMono-NF-CN.zip`. Each style has a CJK subset
+and a subset for the rest of its characters. To regenerate a subset, pass the corresponding CSS
+`unicode-range` to `pyftsubset --unicodes`, along with the flags above and
+`--name-IDs=* --name-legacy --name-languages=*` to keep the font metadata.
+
 | File                                       | Upstream                                                                                                                                                                   | License                                                                                                                                                                                                                                                       | Characters                                                                                                                                                  |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `jetbrains-mono-symbols-wght-normal.woff2` | JetBrains Mono 2.304, `fonts/variable/JetBrainsMono[wght].ttf`                                                                                                             | OFL 1.1 (`LICENSE-jetbrains-mono.txt`)                                                                                                                                                                                                                        | every character of the font outside the Fontsource subsets in `@fontsource-variable/jetbrains-mono` 5.3.0                                                   |
