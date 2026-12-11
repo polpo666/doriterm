@@ -39,6 +39,20 @@ describe("worktree groups", () => {
     ]);
     expect(groupSpaces(spaces, places)).toEqual(spaces.map((item) => ({ space: item })));
   });
+
+  test("groups open linked checkouts under a repository heading when its main space is absent", () => {
+    const spaces = ["a", "other", "b", "remote"].map(space);
+    const places = new Map([
+      ["a", { repo: "local:/project/.git", linked: true, main: "/project" }],
+      ["b", { repo: "local:/project/.git", linked: true, main: "/project" }],
+      ["remote", { repo: "remote:/project/.git", linked: true, main: "/project" }],
+    ]);
+    const grouped = groupSpaces(spaces, places);
+    expect(grouped.map((row) => row.space.id)).toEqual(["a", "b", "other", "remote"]);
+    expect(grouped[0]?.repository).toEqual({ id: "repo:local:/project/.git", name: "project", folder: "/project" });
+    expect(grouped[1]?.parent).toBe(grouped[0]?.repository?.id);
+    expect(grouped[3]?.repository?.id).not.toBe(grouped[0]?.repository?.id);
+  });
 });
 
 describe("reordering grouped or collapsed rows", () => {

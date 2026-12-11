@@ -4,15 +4,25 @@ export interface RepoPlace {
   /** The machine and Git common directory together identify a repository. */
   readonly repo: string;
   readonly linked: boolean;
+  /** Main checkout path, or null for a bare repository. */
+  readonly main?: string | null;
+}
+
+export interface RepositoryHeading {
+  readonly id: string;
+  readonly name: string;
+  readonly folder: string;
 }
 
 export interface GroupedSpace {
   readonly space: Space;
   readonly parent?: string;
   readonly children?: readonly string[];
+  /** A heading for a repository whose main checkout has no open space. */
+  readonly repository?: RepositoryHeading;
 }
 
-/** Match Herdr: linked checkouts are nested under the first open main checkout. */
+/** Linked checkouts follow their main space, or a repository heading when that checkout is not open. */
 export function groupSpaces(spaces: readonly Space[], places: ReadonlyMap<string, RepoPlace>): GroupedSpace[] {
   const firstMain = new Map<string, string>();
   for (const space of spaces) {
@@ -20,15 +30,29 @@ export function groupSpaces(spaces: readonly Space[], places: ReadonlyMap<string
     if (place !== undefined && !place.linked && !firstMain.has(place.repo)) firstMain.set(place.repo, space.id);
   }
   const children = new Map<string, Space[]>();
+  const orphans = new Map<string, Space[]>();
   for (const space of spaces) {
     const place = places.get(space.id);
     const parent = place?.linked ? firstMain.get(place.repo) : undefined;
     if (parent !== undefined) children.set(parent, [...(children.get(parent) ?? []), space]);
+    else if (place?.linked && place.main) orphans.set(place.repo, [...(orphans.get(place.repo) ?? []), space]);
   }
   const rows: GroupedSpace[] = [];
+  const emitted = new Set<string>();
   for (const space of spaces) {
     const place = places.get(space.id);
     if (place?.linked && firstMain.has(place.repo)) continue;
+    if (place?.linked && place.main) {
+      if (emitted.has(place.repo)) continue;
+      emitted.add(place.repo);
+      const parent = `repo:${place.repo}`;
+      const folder = place.main;
+      const name = folder.replace(/\/+$/, "").split("/").at(-1) || folder;
+      for (const [index, child] of (orphans.get(place.repo) ?? []).entries()) {
+        rows.push({ space: child, parent, ...(index === 0 ? { repository: { id: parent, name, folder } } : {}) });
+      }
+      continue;
+    }
     const nested = children.get(space.id) ?? [];
     rows.push(nested.length === 0 ? { space } : { space, children: nested.map((child) => child.id) });
     for (const child of nested) rows.push({ space: child, parent: space.id });

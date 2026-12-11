@@ -1,6 +1,6 @@
 import { RowDropCaret, RowDropIndicator, type Space, cn, rowPlacement, useListDrag } from "@doriface/ui";
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, FolderGit2 } from "lucide-react";
 import { resolveKeymap } from "../keys/keymap.ts";
 import { useOverrides } from "../keys/keymap-store.ts";
 import { currentPlatform } from "../keys/trigger.ts";
@@ -67,9 +67,10 @@ export function SpaceList({
   const list = useRef<HTMLDivElement | null>(null);
   const [folded, toggleFold] = useRepoFolds();
   const groups = groupSpaces(spaces, repoPlaces ?? new Map());
-  const visible = groups.filter(
-    (item) => rail || filtering || item.parent === undefined || !folded.includes(item.parent),
-  );
+  const isVisible = (item: (typeof groups)[number]) =>
+    rail || filtering || item.parent === undefined || !folded.includes(item.parent);
+  const visible = groups.filter(isVisible);
+  const entries = groups.filter((item) => isVisible(item) || (!rail && item.repository !== undefined));
   const rows = visible.map((item) => item.space);
   const [said, setSaid] = useState("");
   const overrides = useOverrides();
@@ -142,65 +143,90 @@ export function SpaceList({
           {said}
         </span>
       )}
-      {visible.map(({ space, parent, children }, index) => {
+      {entries.map((item) => {
+        const { space, parent, children, repository } = item;
+        const index = rows.findIndex((candidate) => candidate.id === space.id);
         const place = onMove === undefined ? STILL : rowPlacement(space.id, index, drag, settle);
         // A tab dragged out of the strip: a space it cannot move to dims as a whole and shows no wash, so nothing on it
         // reads as a target; the space under the pointer says what a drop does there (space-drop.tsx).
         const { mark, note, over } = spaceDropOf(tabDrag, space.id);
         return (
-          <div
-            key={space.id}
-            data-space-row
-            data-space-key={space.id}
-            data-space-name={space.name}
-            {...(mark === undefined ? {} : { "data-space-drop": mark })}
-            {...(onMove === undefined ? {} : { "data-drag-id": space.id })}
-            {...(drag?.id === space.id ? { "data-dragging": "" } : {})}
-            style={place.offset === 0 ? undefined : { translate: `0 ${place.offset}px` }}
-            className={cn("relative", place.className)}
-            {...(onMove === undefined
-              ? {}
-              : { onPointerDown: (event) => onPointerDown(event, space.id, index), onClickCapture })}
-            {...(onDoubleClick === undefined
-              ? {}
-              : {
-                  onDoubleClick: (event: MouseEvent) => {
-                    if (!(event.target instanceof Element) || event.target.closest("[data-drag-ignore]") === null)
-                      onDoubleClick(space);
-                  },
-                })}
-          >
-            {!rail && children !== undefined ? (
+          <Fragment key={space.id}>
+            {rail || repository === undefined ? null : (
               <button
                 type="button"
-                data-drag-ignore
-                aria-label={`${!filtering && folded.includes(space.id) ? "Expand" : "Collapse"} ${space.name} worktrees`}
-                aria-expanded={filtering || !folded.includes(space.id)}
+                data-repo-heading
+                title={repository.folder}
+                aria-label={`${!filtering && folded.includes(repository.id) ? "Expand" : "Collapse"} ${repository.name} worktrees`}
+                aria-expanded={filtering || !folded.includes(repository.id)}
                 disabled={filtering}
-                onClick={() => toggleFold(space.id)}
-                className="absolute left-1 top-0 z-10 flex h-(--row) w-5 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                onClick={() => toggleFold(repository.id)}
+                className="flex h-(--row) min-w-0 items-center gap-2 rounded-md px-1 text-left text-sm text-foreground hover:bg-hover focus-visible:outline-2 focus-visible:outline-ring"
               >
-                {!filtering && folded.includes(space.id) ? (
+                {!filtering && folded.includes(repository.id) ? (
                   <ChevronRight aria-hidden className="size-3.5" />
                 ) : (
                   <ChevronDown aria-hidden className="size-3.5" />
                 )}
+                <FolderGit2 aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <span className="truncate">{repository.name}</span>
               </button>
-            ) : null}
-            <div
-              data-space-dim={mark === "refused" ? "" : undefined}
-              className={cn(
-                "transition-opacity duration-(--duration-color)",
-                !rail && parent !== undefined && "pl-8",
-                !rail && children !== undefined && "pl-5",
-                mark === "refused" && "opacity-40 [&_*]:bg-transparent!",
-              )}
-            >
-              {row(space, reorderOf(space))}
-            </div>
-            {note}
-            {over}
-          </div>
+            )}
+            {index < 0 ? null : (
+              <div
+                data-space-row
+                data-space-key={space.id}
+                data-space-name={space.name}
+                {...(mark === undefined ? {} : { "data-space-drop": mark })}
+                {...(onMove === undefined ? {} : { "data-drag-id": space.id })}
+                {...(drag?.id === space.id ? { "data-dragging": "" } : {})}
+                style={place.offset === 0 ? undefined : { translate: `0 ${place.offset}px` }}
+                className={cn("relative", place.className)}
+                {...(onMove === undefined
+                  ? {}
+                  : { onPointerDown: (event) => onPointerDown(event, space.id, index), onClickCapture })}
+                {...(onDoubleClick === undefined
+                  ? {}
+                  : {
+                      onDoubleClick: (event: MouseEvent) => {
+                        if (!(event.target instanceof Element) || event.target.closest("[data-drag-ignore]") === null)
+                          onDoubleClick(space);
+                      },
+                    })}
+              >
+                {!rail && children !== undefined ? (
+                  <button
+                    type="button"
+                    data-drag-ignore
+                    aria-label={`${!filtering && folded.includes(space.id) ? "Expand" : "Collapse"} ${space.name} worktrees`}
+                    aria-expanded={filtering || !folded.includes(space.id)}
+                    disabled={filtering}
+                    onClick={() => toggleFold(space.id)}
+                    className="absolute left-1 top-0 z-10 flex h-(--row) w-5 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                  >
+                    {!filtering && folded.includes(space.id) ? (
+                      <ChevronRight aria-hidden className="size-3.5" />
+                    ) : (
+                      <ChevronDown aria-hidden className="size-3.5" />
+                    )}
+                  </button>
+                ) : null}
+                <div
+                  data-space-dim={mark === "refused" ? "" : undefined}
+                  className={cn(
+                    "transition-opacity duration-(--duration-color)",
+                    !rail && parent !== undefined && "pl-8",
+                    !rail && children !== undefined && "pl-5",
+                    mark === "refused" && "opacity-40 [&_*]:bg-transparent!",
+                  )}
+                >
+                  {row(space, reorderOf(space))}
+                </div>
+                {note}
+                {over}
+              </div>
+            )}
+          </Fragment>
         );
       })}
     </div>
