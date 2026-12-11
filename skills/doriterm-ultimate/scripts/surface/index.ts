@@ -13,7 +13,6 @@ import { agentsOps } from "./agents-ops.ts";
 import { devicesOps } from "./devices-ops.ts";
 import { viewerOps } from "./viewer-ops.ts";
 import { gitOps } from "./git-ops.ts";
-import { browserOps } from "./browser-ops.ts";
 import { filesOps } from "./files-ops.ts";
 import { inspectorFilesOps, inspectorOps } from "./inspector-ops.ts";
 import { panelsOps } from "./panels-ops.ts";
@@ -40,7 +39,6 @@ export const doritermSurface = (dt: Doriterm) =>
       devices: devicesOps(dt),
       viewer: viewerOps(dt),
       git: gitOps(dt),
-      browser: browserOps(dt),
       inspector: inspectorOps(dt),
       files: { ...filesOps(dt), ...inspectorFilesOps(dt) },
       panels: panelsOps(dt),

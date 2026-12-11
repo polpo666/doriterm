@@ -7,7 +7,7 @@ export type Channel = (typeof CHANNELS)[number];
 /** What a counted request fetched; `check` is a feed or manifest read. */
 export type Kind = "desktop" | "host" | "installer" | "web" | "checksums" | "check";
 /** The first path segment a request came through: a person, the desktop updater or the host updater. */
-export type RouteName = "dl" | "v" | "desktop-update" | "host-update";
+export type RouteName = "dl" | "v" | "host-update";
 
 // X.Y.Z with an optional dotted pre-release, as release-version.ts accepts a tag.
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?$/;
@@ -38,18 +38,8 @@ export const githubLatestUrl = (file: string | null): string =>
     ? `https://github.com/${GITHUB_REPOSITORY}/releases/latest`
     : `https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/${file}`;
 
-/** The file each stable `/dl/<key>` link names at a version, as release.yml and electron-builder.json name them. */
+/** The file each stable `/dl/<key>` link names at a version, as release.yml names them. */
 const DL_FILES: Readonly<Record<string, (version: string) => string>> = {
-  "mac-arm64.dmg": (v) => `Doriterm-${v}-arm64.dmg`,
-  "mac-arm64.zip": (v) => `Doriterm-${v}-arm64-mac.zip`,
-  "mac-x64.dmg": (v) => `Doriterm-${v}-x64.dmg`,
-  "mac-x64.zip": (v) => `Doriterm-${v}-x64-mac.zip`,
-  "win-x64.exe": (v) => `Doriterm-${v}-x64-setup.exe`,
-  "win-arm64.exe": (v) => `Doriterm-${v}-arm64-setup.exe`,
-  "linux-x64.AppImage": (v) => `Doriterm-${v}-x86_64.AppImage`,
-  "linux-arm64.AppImage": (v) => `Doriterm-${v}-arm64.AppImage`,
-  "linux-x64.deb": (v) => `Doriterm_${v}_amd64.deb`,
-  "linux-arm64.deb": (v) => `Doriterm_${v}_arm64.deb`,
   "host-linux-x64": () => "doriface-host-linux-x64",
   "host-linux-arm64": () => "doriface-host-linux-arm64",
   "host-mac-x64": () => "doriface-host-mac-x64",

@@ -122,31 +122,6 @@ test("a session pairing proved and handed over has no open time: this store did 
   store.stop();
 });
 
-test("a local host that did not start holds its cause and cancels the waiting retry, so no link is tried", async () => {
-  jest.useFakeTimers();
-  let attempts = 0;
-  const store = new ConnectionStore(SETTINGS, () => {
-    attempts += 1;
-    return Promise.reject(new Error("refused"));
-  });
-  const failed = new Promise<void>((resolve) => {
-    const off = store.subscribe(() => {
-      if (store.state.phase !== "failed") return;
-      off();
-      resolve();
-    });
-  });
-  store.start();
-  await failed;
-  const failure = { code: "hc-binary-missing", message: "not found", details: "raw output" };
-  store.hostStartFailed(failure);
-  expect(store.state).toEqual({ phase: "host-failed", failure });
-  jest.advanceTimersByTime(10_000);
-  store.retryNow();
-  expect(attempts).toBe(1);
-  expect(store.state).toEqual({ phase: "host-failed", failure });
-});
-
 test("in a release build the store connects through the production relay whatever relay the new settings name", async () => {
   const tried: string[] = [];
   const store = new ConnectionStore(DEFAULT_SETTINGS, (settings) => {
@@ -185,55 +160,6 @@ test("a loopback address that is not on this computer is refused once and not re
   jest.advanceTimersByTime(60_000);
   expect(attempts).toBe(1);
   store.stop();
-});
-
-test("a loopback link that fails asks this computer's host first, and the retry dials where the host is now (#515)", async () => {
-  jest.useFakeTimers();
-  // The retry saves where the host is now, as the app does.
-  const saved: string[] = [];
-  Object.assign(globalThis, {
-    localStorage: { getItem: () => null, setItem: (_key: string, value: string) => saved.push(value) },
-  });
-  const { connection, closes } = standIn();
-  const dialled: string[] = [];
-  const store = new ConnectionStore({ ...SETTINGS, loopbackUrl: "ws://127.0.0.1:1111/v1/hc" }, (settings) => {
-    dialled.push(`${settings.loopbackUrl} ${settings.token}`);
-    return Promise.resolve({ connection, path: "loopback" });
-  });
-  const asked: string[] = [];
-  store.restartsLocalHost({
-    start: () => {
-      asked.push("start");
-      return Promise.resolve({ url: "ws://127.0.0.1:2222/v1/hc", token: "n3w" });
-    },
-    failure: () => ({ code: "unknown", message: "", details: "" }),
-  });
-  const reached = (phase: string): Promise<void> =>
-    new Promise((resolve) => {
-      const off = store.subscribe(() => {
-        if (store.state.phase !== phase) return;
-        off();
-        resolve();
-      });
-    });
-
-  const first = reached("open");
-  store.start();
-  await first;
-  expect(asked).toEqual([]);
-
-  const failed = reached("failed");
-  closes[0]?.(new Error("connection is closed"));
-  await failed;
-  const again = reached("open");
-  store.retryNow();
-  await again;
-  expect(asked).toEqual(["start"]);
-  expect(dialled).toEqual(["ws://127.0.0.1:1111/v1/hc t0k", "ws://127.0.0.1:2222/v1/hc n3w"]);
-  expect(store.settings).toMatchObject({ loopbackUrl: "ws://127.0.0.1:2222/v1/hc", token: "n3w" });
-  expect(saved.at(-1)).toContain("2222");
-  store.stop();
-  Reflect.deleteProperty(globalThis, "localStorage");
 });
 
 /** A stub storage that records every saved connection, as a browser's localStorage does across a reload. */
@@ -280,92 +206,6 @@ test("a name belongs to the host that said it, so pairing another host does not 
   expect(JSON.parse(storage.written.at(-1) ?? "{}")).toMatchObject({ hostId: "0ther", hostName: "" });
   store.stop();
   storage.restore();
-});
-
-test("a host that does not start again shows its cause, and no link is tried", async () => {
-  jest.useFakeTimers();
-  let attempts = 0;
-  const store = new ConnectionStore(SETTINGS, () => {
-    attempts += 1;
-    return Promise.reject(new Error("refused"));
-  });
-  store.restartsLocalHost({
-    start: () => Promise.reject(new Error("no hc")),
-    failure: (cause) => ({ code: "unknown", message: String(cause), details: "" }),
-  });
-  const failed = new Promise<void>((resolve) => {
-    const off = store.subscribe(() => {
-      if (store.state.phase !== "failed") return;
-      off();
-      resolve();
-    });
-  });
-  store.start();
-  await failed;
-  const hostFailed = new Promise<void>((resolve) => {
-    const off = store.subscribe(() => {
-      if (store.state.phase !== "host-failed") return;
-      off();
-      resolve();
-    });
-  });
-  store.retryNow();
-  await hostFailed;
-  expect(attempts).toBe(1);
-  expect(store.state).toMatchObject({ phase: "host-failed", failure: { message: "Error: no hc" } });
-  store.stop();
-});
-
-test("the open state carries the path its session opened on (#446 §5)", async () => {
-  jest.useFakeTimers();
-  const { connection } = standIn();
-  const store = new ConnectionStore({ ...DEFAULT_SETTINGS, hostId: "h", hostKey: "k" }, (): Promise<OpenConnection> =>
-    Promise.resolve({ connection, path: "direct" }),
-  );
-  const opened = new Promise<void>((resolve) => {
-    const off = store.subscribe(() => {
-      if (store.state.phase !== "open") return;
-      off();
-      resolve();
-    });
-  });
-  store.start();
-  await opened;
-  expect(store.state).toMatchObject({ phase: "open", path: "direct" });
-  store.stop();
-});
-
-test("a direct link that drops sends the next attempt to the relay at once, once (#446 §4)", async () => {
-  jest.useFakeTimers();
-  const { connection, closes } = standIn();
-  const skip: (boolean | undefined)[] = [];
-  const store = new ConnectionStore(
-    { ...DEFAULT_SETTINGS, hostId: "h", hostKey: "k" },
-    (_settings, _signal, _deps, options) => {
-      skip.push(options?.skipDirect);
-      return Promise.resolve({ connection, path: skip.length === 1 ? "direct" : "relay" });
-    },
-  );
-  const reached = (phase: string): Promise<void> =>
-    new Promise((resolve) => {
-      const off = store.subscribe(() => {
-        if (store.state.phase !== phase) return;
-        off();
-        resolve();
-      });
-    });
-  const first = reached("open");
-  store.start();
-  await first;
-  const failed = reached("failed");
-  closes[0]?.(new Error("the direct link dropped"));
-  await failed;
-  const again = reached("open");
-  store.retryNow();
-  await again;
-  expect(skip).toEqual([undefined, true]);
-  expect(store.state).toMatchObject({ phase: "open", path: "relay" });
-  store.stop();
 });
 
 const untilAttempt = (store: InstanceType<typeof ConnectionStore>, attempt: number): Promise<void> =>

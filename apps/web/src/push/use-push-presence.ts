@@ -1,6 +1,5 @@
 import { useContext, useEffect } from "react";
 import { ActionsPaused } from "../keys/dispatcher.ts";
-import { desktopNotices } from "./desktop-notices.ts";
 import { pushChannel } from "./push-channel.ts";
 
 const seen = (): boolean => document.visibilityState === "visible" && document.hasFocus();
@@ -20,7 +19,7 @@ export function reportShown(shown: string | null, sinks: readonly (PresenceSink 
   for (const sink of sinks) sink?.focus(shown);
 }
 
-const SINKS: readonly (PresenceSink | null)[] = [pushChannel, desktopNotices];
+const SINKS: readonly (PresenceSink | null)[] = [pushChannel];
 
 /**
  * Tells the host which pane this device shows while the page is visible and focused, so it sends no push about it; the

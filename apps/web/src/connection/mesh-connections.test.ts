@@ -87,20 +87,6 @@ class FakeConnection implements MemberConnection {
     this.settings = settings;
   }
 
-  restoring(): void {
-    this.stop();
-    this.#state = { phase: "connecting", attempt: 0, stale: null };
-    this.#emit();
-  }
-
-  starters = 0;
-
-  restartsLocalHost(): void {
-    this.starters += 1;
-  }
-
-  hostStartFailed(): void {}
-
   fail(): void {
     this.#state = { phase: "failed", error: new Error(`down`), retryInMs: 1_000, retryAt: 0, stale: null };
     this.rename(`renamed`);
@@ -238,26 +224,6 @@ describe("one connection per member", () => {
     expect(failed?.started).toBe(2);
     expect([open?.started, open?.stopped, open?.state.phase]).toEqual([1, 0, "open"]);
     expect([connecting?.started, connecting?.stopped, connecting?.state.phase]).toEqual([1, 0, "connecting"]);
-  });
-
-  it("dials again after restoring stops it, even when the endpoint did not change", () => {
-    const { mesh, made } = running(settingsWith([member("a")], "a"));
-    expect(made[0]?.started).toBe(1);
-    mesh.restoring();
-    expect(made[0]?.stopped).toBe(1);
-    mesh.update(settingsWith([member("a")], "a"));
-    expect(made[0]?.started).toBe(2);
-  });
-
-  it("restoring re-dials only the member it stopped, leaving the others' open connections alone (#1140)", () => {
-    const roster = settingsWith([member("a"), member("b"), member("c")], "a");
-    const { mesh, made } = running(roster);
-    const [restored, open, other] = made;
-    mesh.restoring();
-    mesh.update(roster);
-    expect([restored?.stopped, restored?.started]).toEqual([1, 2]);
-    expect([open?.started, open?.stopped, open?.state.phase]).toEqual([1, 0, "open"]);
-    expect([other?.started, other?.stopped, other?.state.phase]).toEqual([1, 0, "open"]);
   });
 
   it("tells listeners the selection moved when a machine not reached yet fails over", () => {
@@ -466,18 +432,6 @@ describe("one connection per member", () => {
     mesh.retry("b");
     expect(made[1]?.retries).toBe(1);
     expect(made[0]?.retries).toBe(0);
-  });
-
-  it("keeps this computer's own-host starter for every connection built later", () => {
-    const { mesh, made } = running({ ...DEFAULT_SETTINGS, mode: "relay" });
-    expect(made).toHaveLength(0);
-    mesh.restartsLocalHost({
-      start: async () => ({ url: "ws://127.0.0.1:1", token: "t" }),
-      failure: () => ({}) as never,
-    });
-    mesh.pair({ ...settingsWith([member("c")], "c"), members: [] });
-    expect(made).toHaveLength(1);
-    expect(made[0]?.starters).toBe(1);
   });
 
   it("does not give a newly paired machine the name of the one before it", () => {

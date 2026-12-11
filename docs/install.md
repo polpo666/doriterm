@@ -6,9 +6,7 @@ The fastest way is to hand the [doriterm-setup skill](../skills/doriterm-setup/S
 
 ## What you need
 
-- Linux with systemd, or macOS. On Windows, install the [desktop app](https://get.doriterm.com), which carries its own host:
-  to add the PC to a mesh, open **Connect a device > Computer > Windows** on a machine already in it, then open that
-  invite in Doriterm on the PC (or paste it into its **Connect a device**) and choose **Join this computer**.
+- Linux with systemd, or macOS.
 - `git` and [Bun](https://bun.sh) 1.4.5 or newer (`curl -fsSL https://bun.sh/install | bash`).
 - herdr-core is installed for you (into `~/.local/bin/hc`) when it is missing or older than the version the host needs.
 
@@ -40,10 +38,6 @@ Keep the checkout where it is: the host starts other machines' mesh lines throug
 On Linux, a user service stops when you log out unless linger is on. `install` turns it on with `loginctl enable-linger` and says so; if your system asks for an admin, run `sudo loginctl enable-linger $USER` once. `install` also needs a systemd user manager, which a login over ssh or a console session gives you (most containers have none).
 
 On macOS the LaunchAgent starts at login and restarts the host if it stops.
-
-### The desktop app on the same machine
-
-The desktop app's "Use this computer" starts its own host with the default state dir (`~/.local/state/doriface-host`) on a random loopback port. The service uses `~/.local/state/doriface-host-mesh`, so the two never share keys or devices. If a machine already runs a service that uses the default dir, `install` keeps that dir and warns you; keep "Use this computer" off on that machine.
 
 ## 2. Check it
 
@@ -81,7 +75,7 @@ Under the hood these are the host's own commands, `doriface-host mesh pair --aut
 bun ~/.local/share/doriface-host/src/apps/host/scripts/setup/cli.ts pair
 ```
 
-This prints a QR code, a link and an 8-character code, valid once for 10 minutes. Scan the QR code with the phone's camera: it opens [app.doriterm.com/pair](https://app.doriterm.com/pair) with the pairing filled in, and you can install the web app from there. The printed link opens in the desktop app on another computer. Without a camera, type the code in the web app's pairing screen and check that the fingerprint it shows matches the one printed.
+This prints a QR code, a link and an 8-character code, valid once for 10 minutes. Scan the QR code with the phone's camera: it opens [app.doriterm.com/pair](https://app.doriterm.com/pair) with the pairing filled in, and you can install the web app from there. Open the printed link in a browser on the device you want to pair. Without a camera, type the code in the web app's pairing screen and check that the fingerprint it shows matches the one printed.
 
 Pair each device once with one machine; through the mesh it reaches all of them.
 

@@ -12,10 +12,8 @@ const SCENES: Readonly<Record<string, Scene>> = {
   desktop: heroDesktop,
   phone: () => import("./scenes/hero-phone.tsx").then((m) => ({ default: m.HeroPhone })),
   workspace: () => import("./scenes/workspace.tsx").then((m) => ({ default: m.Workspace })),
-  browser: () => import("./scenes/browser.tsx").then((m) => ({ default: m.BrowserScene })),
   files: () => import("./scenes/files.tsx").then((m) => ({ default: m.FilesScene })),
   "phone-agents": () => import("./scenes/phone-agents.tsx").then((m) => ({ default: m.PhoneAgents })),
-  agents: () => import("./scenes/agents.tsx").then((m) => ({ default: m.AgentsScene })),
   devices: () => import("./scenes/devices.tsx").then((m) => ({ default: m.DevicesScene })),
 };
 

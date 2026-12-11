@@ -32,14 +32,10 @@ export interface AppActionTargets {
   readonly onFilterSidebar: () => void;
   /** Renames or ends the session in view, or renames its space; false when there is none. */
   readonly onSession: SessionVerb;
-  /** Starts dictating into the session in view, or ends the dictation under way; false with no session in view. */
-  readonly onDictate: () => boolean;
   /** Opens the space's Files with the keyboard in its tree (#3201); false when the space has no Files to show. */
   readonly onOpenFile: () => boolean;
   /** Opens the space's folder as a Files pane of its own (#3394); false when no folder is known or the layout takes no edits. */
   readonly onOpenFiles: () => boolean;
-  /** Opens a browser pane with no address yet, its address field focused (#3201); false where panes do not exist. */
-  readonly onOpenBrowser: () => boolean;
   /** The tab that has keyboard focus, which a key moves instead of the active one; none when focus is elsewhere. */
   readonly focusedTab?: () => string | null;
   /** Every space in the order the sidebar lists them (`spaceKey`s): what the space keys select and cycle through. */
@@ -81,12 +77,10 @@ export function phoneActions(
   onNew: () => void,
   openSettings: () => void,
   onSession: SessionVerb,
-  onDictate: () => boolean,
   openDevices: () => void = () => {},
 ): ActionHandler {
   return (action) => {
     if (action === "tab.new") return (onNew(), true);
-    if (action === "voice.dictate") return onDictate();
     if (action === "app.settings") return (openSettings(), true);
     if (action === "app.devices") return (openDevices(), true);
     // The size it steps is on this screen (#1162).
@@ -95,7 +89,7 @@ export function phoneActions(
   };
 }
 
-export function usePhoneActions(onNew: () => void, onSession: SessionVerb, onDictate: () => boolean): void {
+export function usePhoneActions(onNew: () => void, onSession: SessionVerb): void {
   const navigate = useNavigate();
   useActionHandler(
     "app",
@@ -103,7 +97,6 @@ export function usePhoneActions(onNew: () => void, onSession: SessionVerb, onDic
       onNew,
       () => void navigate({ to: "/settings" }),
       onSession,
-      onDictate,
       () => void navigate({ to: "/", search: { v: "devices" } }),
     ),
   );
@@ -166,10 +159,8 @@ export function desktopActions(
     onFocusSidebar,
     onFilterSidebar,
     onSession,
-    onDictate,
     onOpenFile,
     onOpenFiles,
-    onOpenBrowser,
     focusedTab,
     spaceKeys,
     onSelectSpace,
@@ -271,12 +262,8 @@ export function desktopActions(
         return true;
       case "app.open_file":
         return onOpenFile();
-      case "app.open_browser":
-        return onOpenBrowser();
       case "app.open_files":
         return onOpenFiles();
-      case "voice.dictate":
-        return onDictate();
       default:
         return sessionAction(action, onSession);
     }

@@ -97,9 +97,7 @@ export function PhoneShell(props: PhoneShellProps) {
   const { connection, terminals, open, space, panes, tabTitle, onOpen, onBack, onNew, onNewInSpace, onPalette } = props;
   const { onSession, onSpaceBack, onCloseTab, onLeave, pushed, terminalPushed, backTo, section, sheet, onSheet } =
     props;
-  // The open terminal registers its dictation here, so the palette and a bound key reach it from this shell's handler.
-  const dictate = useRef<(() => void) | null>(null);
-  usePhoneActions(onNew, onSession, () => (dictate.current === null ? false : (dictate.current(), true)));
+  usePhoneActions(onNew, onSession);
   const machines = useMachinesContext();
   // The list's search narrows it in place and survives opening a terminal and coming Back.
   const [query, setQuery] = useState("");
@@ -330,7 +328,6 @@ export function PhoneShell(props: PhoneShellProps) {
         onNewInSpace={onNewInSpace}
         sheet={sheet}
         onSheet={onSheet}
-        dictate={dictate}
         onSplit={props.onSplit}
       />
     );

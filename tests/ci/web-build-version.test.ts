@@ -6,9 +6,7 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dir, "..", "..");
 const WEB = join(ROOT, "apps", "web");
 // The one source of the release version (.github/scripts/release-version.ts).
-const declared = (
-  JSON.parse(readFileSync(join(ROOT, "apps", "desktop", "package.json"), "utf8")) as { version: string }
-).version;
+const declared = (JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string }).version;
 const outDirs: string[] = [];
 afterAll(() => {
   for (const dir of outDirs) rmSync(dir, { recursive: true, force: true });
@@ -45,13 +43,13 @@ async function builtManifest(given?: string, commit?: string, repository?: strin
 // #1556: the deployed app could not say which build it is. The static host serves dist as is, so the version is a member
 // of the manifest it already ships. Each build takes most of a minute; bun runs the two tests one after the other, each
 // into its own dir.
-test("the built manifest carries the version apps/desktop/package.json declares", async () => {
+test("the built manifest carries the version the root package.json declares", async () => {
   const built = await builtManifest();
   expect(built["version"]).toBe(declared);
   expect(built["build"]).toMatchObject({ version: declared, sha: null, repository: null });
 }, 180_000);
 
-// release.yml's desktop job sets DORIFACE_BUILD_VERSION to the resolved version, prerelease included; it wins over the
+// the release workflow sets DORIFACE_BUILD_VERSION to the resolved version, prerelease included; it wins over the
 // declared one.
 test("DORIFACE_BUILD_VERSION, when given, is the version the built manifest carries", async () => {
   const given = "9.9.9-rc.1";

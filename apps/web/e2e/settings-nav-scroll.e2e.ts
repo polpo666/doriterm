@@ -27,7 +27,7 @@ async function openSettings(page: Page): Promise<void> {
 test("in a short window the Settings sections scroll under a title row that stays (#1915)", async ({ page }) => {
   await openSettings(page);
   const title = nav(page).getByRole("heading", { name: "Settings" });
-  const last = nav(page).getByRole("button", { name: "Voice input" });
+  const last = nav(page).getByRole("button", { name: "Privacy" });
   const titleAt = await boxOf(title);
   const lastAt = await boxOf(last);
 

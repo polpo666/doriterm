@@ -102,7 +102,7 @@ export async function shortcut(page: Page, action: string): Promise<string> {
 
 /**
  * The modifier a person holds on the page's platform for a key the app binds to no action (select all in a field, a
- * paste, Cmd/Ctrl+Enter in the voice strip), as a trigger's: super (Cmd) on a Mac, ctrl elsewhere.
+ * paste), as a trigger's: super (Cmd) on a Mac, ctrl elsewhere.
  */
 export const commandModifier = async (page: Page): Promise<"super" | "ctrl"> =>
   (await pagePlatform(page)) === "mac" ? "super" : "ctrl";

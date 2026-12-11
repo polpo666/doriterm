@@ -78,13 +78,8 @@ test("a host that is not there, or whose answer cannot be told from absence, is 
 });
 
 /** The back-off the store shows after a refused token: null when it stops trying. */
-async function retryAfterRefusal(withStarter: boolean): Promise<number | null> {
+async function retryAfterRefusal(): Promise<number | null> {
   const store = new ConnectionStore(settings(refusing), () => Promise.reject(new LoopbackTokenError()));
-  if (withStarter)
-    store.restartsLocalHost({
-      start: () => Promise.resolve({ url: refusing, token: "current" }),
-      failure: () => ({ code: "unknown", message: "", details: "" }),
-    });
   const reached = new Promise<void>((resolve) => {
     const off = store.subscribe(() => {
       if (store.state.phase !== "failed") return;
@@ -99,10 +94,9 @@ async function retryAfterRefusal(withStarter: boolean): Promise<number | null> {
   return retry;
 }
 
-test("the store stops retrying a refused token, unless the desktop app's host can be asked for the current one", async () => {
+test("the store stops retrying a refused token", async () => {
   jest.useFakeTimers();
-  expect(await retryAfterRefusal(false)).toBeNull();
-  expect(await retryAfterRefusal(true)).not.toBeNull();
+  expect(await retryAfterRefusal()).toBeNull();
 });
 
 test("a dial closed before opening with a code of its own keeps that code, and nothing probes the host", async () => {

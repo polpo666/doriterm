@@ -229,7 +229,7 @@ describe("closed-schema enforcement before the queue", () => {
     });
     const refused = [
       client.track("omo.doriterm_feature_used", { "omo.feature": "secret_feature" }),
-      client.track("omo.doriterm_feature_used", { "omo.feature": "dictation", "omo.path": "/home/me" }),
+      client.track("omo.doriterm_feature_used", { "omo.feature": "terminal_split", "omo.path": "/home/me" }),
       client.track("omo.doriterm_daily_active", { "omo.day_utc": "2026-12-09", "omo.paired_hosts_count": 1001 }),
     ];
     expect(refused.map((result) => result.kind)).toEqual(["invalid", "invalid", "invalid"]);
@@ -256,7 +256,7 @@ describe("flush while a flush is in flight", () => {
         });
       },
     });
-    client.track("omo.doriterm_feature_used", { "omo.feature": "dictation" });
+    client.track("omo.doriterm_feature_used", { "omo.feature": "terminal_split" });
     const first = client.flush();
     const second = client.flush();
     expect(second).toBe(first);
@@ -280,7 +280,7 @@ test("a record queued while a flush is in flight goes out in one more flush afte
       return new Promise<Response>((resolve) => answers.push(resolve));
     },
   });
-  client.track("omo.doriterm_feature_used", { "omo.feature": "dictation" });
+  client.track("omo.doriterm_feature_used", { "omo.feature": "terminal_split" });
   const first = client.flush();
   await new Promise<void>((resolve) => setImmediate(resolve));
   client.track("omo.doriterm_feature_used", { "omo.feature": "keys_bar" });

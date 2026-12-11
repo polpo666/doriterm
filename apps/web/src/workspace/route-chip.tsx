@@ -10,7 +10,7 @@ import { sessionPathLabel, sessionPathWord } from "../settings/session-path.ts";
 export function RouteChip() {
   const state = useConnection();
   if (state.phase !== "open") return null;
-  const label = sessionPathLabel(state.path, state.directReason);
+  const label = sessionPathLabel(state.path);
   return (
     <span
       role="img"

@@ -1,9 +1,8 @@
 import { devices, type Locator, type Page } from "@playwright/test";
-import { agentRow, endAgent, startAgent, startIdleShell } from "./agents.ts";
+import { agentRow, endAgent, startAgent } from "./agents.ts";
 import { startAskingAgent } from "./approval-agent.ts";
 import { expect, openNewTerminal, test } from "./fixtures.ts";
 import { openPhoneTerminal } from "./phone-key-bar.ts";
-import { stubSpeech } from "./speech-stub.ts";
 import { openSettingsSection } from "./settings-sections.ts";
 
 // Every text field keeps a label a sighted person can read while typing; the placeholder only shows the format (#1497).
@@ -131,27 +130,6 @@ for (const width of [390, 1440] as const) {
       const field = page.getByRole("searchbox", { name: "Find in terminal" });
       await expect(field).toBeFocused();
       await expectVisibleLabel(field);
-    });
-
-    test("the voice transcript shows its label", async ({ page }) => {
-      const name = `label-voice-${width}`;
-      const address = startIdleShell("host", name);
-      try {
-        const speech = await stubSpeech(page);
-        await page.goto("/");
-        await page
-          .getByRole("button", { name: new RegExp(name) })
-          .first()
-          .click();
-        await page.getByRole("button", { name: `Dictate into ${name}` }).click();
-        await page.getByRole("button", { name: "Allow" }).click();
-        await speech.say(["echo labelled", true]);
-        await page.getByRole("button", { name: "Done", exact: true }).click();
-        await speech.end();
-        await expectVisibleLabel(page.getByRole("textbox", { name: `Transcript for ${name}` }));
-      } finally {
-        endAgent("host", address);
-      }
     });
 
     // A typed answer's field is opened by its row; its label is the row's words, not only its placeholder (#1580).

@@ -1,41 +1,28 @@
 import { Button, Dialog, Notice, SettingRow, Switch, useToastManager } from "@doriface/ui";
 import { useState } from "react";
-import { openPolicyLink } from "../desktop/telemetry-bridge.ts";
-import type { HostSyncStatus, TelemetryForgetAnswer } from "../telemetry/consent.ts";
+import type { ClientForgetResult } from "@doriface/telemetry";
 import { ENV_DISABLED_REASON, TELEMETRY_LINKS } from "../telemetry/feature-flag.ts";
 import { forgetTelemetryData, telemetryConsentStore, useTelemetryConsent } from "../telemetry/runtime.ts";
 import { SectionHeader, SettingsCard } from "./settings-layout.tsx";
 
-function hostSyncText(status: HostSyncStatus): string {
-  switch (status.state) {
-    case "synced":
-      return "Synced to this computer's bundled doriface-host.";
-    case "idle":
-      return "Applies automatically when this computer's bundled doriface-host starts.";
-    case "unavailable":
-      return `Could not reach the running host (${status.reason}); applies on next host start.`;
-  }
-}
-
-function forgetSummary({ result, hostForgotten }: TelemetryForgetAnswer): string {
-  const host = hostForgotten ? " Bundled host data was cleared too." : "";
+function forgetSummary(result: ClientForgetResult): string {
   if (result.kind === "remote_failed") {
-    return `The unsent local queue was cleared, but the erasure request did not reach the collector, so the install ID was kept to retry. Try again later.${host}`;
+    return `The unsent local queue was cleared, but the erasure request did not reach the collector, so the install ID was kept to retry. Try again later.`;
   }
   if (result.remoteScheduled) {
-    return `Erasure requested (completes within ${String(result.deadlineDays ?? 30)} days), local queue cleared, and install ID deleted.${host}`;
+    return `Erasure requested (completes within ${String(result.deadlineDays ?? 30)} days), local queue cleared, and install ID deleted.`;
   }
-  return `Local telemetry queue cleared. No collector records existed for this device.${host}`;
+  return `Local telemetry queue cleared. No collector records existed for this device.`;
 }
 
 const reportError = (error: unknown): void => console.error(`telemetry consent: ${String(error)}`);
 
 /**
  * Settings > Privacy: independent switches for usage analytics (OTLP) and crash reporting (Sentry), one-click Turn off
- * all, local queue deletion on opt-out, collector `/v1/forget` erasure, and Desktop -> bundled Host sync (#3471).
+ * all, local queue deletion on opt-out and collector `/v1/forget` erasure.
  */
 export function PrivacySection() {
-  const { status, hostSync, usageOn: usageChecked, crashOn: crashChecked } = useTelemetryConsent();
+  const { status, usageOn: usageChecked, crashOn: crashChecked } = useTelemetryConsent();
   const { featureEnabled, envDisabled, sentryEnvDisabled } = status;
   const [confirmForget, setConfirmForget] = useState(false);
   const [forgetting, setForgetting] = useState(false);
@@ -52,7 +39,7 @@ export function PrivacySection() {
       setLastForget(summary);
       setConfirmForget(false);
       toast.add({
-        title: outcome.result.kind === "remote_failed" ? "Local data cleared" : "Telemetry data deleted",
+        title: outcome.kind === "remote_failed" ? "Local data cleared" : "Telemetry data deleted",
         description: summary,
       });
     } finally {
@@ -157,15 +144,15 @@ export function PrivacySection() {
               </Button>
             }
           />
-          {telemetryConsentStore.desktop ? (
-            <SettingRow title="Bundled host daemon" description={hostSyncText(hostSync)} control={null} />
-          ) : null}
           <SettingRow
             inline
             title="Privacy policy"
             description="How Doriterm handles data, international transfers, and your rights."
             control={
-              <Button variant="secondary" onClick={() => openPolicyLink(TELEMETRY_LINKS.privacy)}>
+              <Button
+                variant="secondary"
+                onClick={() => window.open(TELEMETRY_LINKS.privacy, "_blank", "noopener,noreferrer")}
+              >
                 Open
               </Button>
             }
@@ -175,7 +162,10 @@ export function PrivacySection() {
             title="Telemetry notice"
             description="Exact list of telemetry fields, retention windows, and opt-out controls."
             control={
-              <Button variant="secondary" onClick={() => openPolicyLink(TELEMETRY_LINKS.telemetry)}>
+              <Button
+                variant="secondary"
+                onClick={() => window.open(TELEMETRY_LINKS.telemetry, "_blank", "noopener,noreferrer")}
+              >
                 Open
               </Button>
             }

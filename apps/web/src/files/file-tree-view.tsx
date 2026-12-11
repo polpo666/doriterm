@@ -3,7 +3,6 @@ import type { ChangeStatus } from "@doriface/protocol/panels";
 import { Button, cn, DelayedSpinner, IconButton, ROW_FEEL, TechnicalDetails } from "@doriface/ui";
 import { ChevronDown, ChevronRight, File, FileText, FolderInput, Image } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { opensWithSystem } from "../desktop/open-path.ts";
 import { type TreeRow, treeRows } from "./file-tree.ts";
 import type { FileTree } from "./use-file-tree.ts";
 
@@ -46,8 +45,6 @@ export interface FileTreeViewProps {
   readonly onNavigateFolder?: (path: string) => void;
   /** A newly navigated root focuses the selected child, or its first entry. */
   readonly focusTree?: boolean;
-  /** Cmd+Click (Ctrl+Click off a Mac) on a file: open it in its default app; absent where that cannot happen (#3411). */
-  readonly onSystemOpen?: { readonly mac: boolean; readonly open: (path: string) => void } | undefined;
   /** Shows only the entries whose name holds it, and the folders above them. */
   readonly filter?: string;
 }
@@ -60,7 +57,6 @@ export function FileTreeView({
   onOpen,
   onNavigateFolder,
   focusTree = false,
-  onSystemOpen,
   filter = "",
 }: FileTreeViewProps) {
   const { rows, limited } = treeRows(tree.state, filter);
@@ -190,10 +186,8 @@ export function FileTreeView({
             onKeyDown={(event) => {
               if (event.target === event.currentTarget) onKey(event, row);
             }}
-            onClick={(event) => {
+            onClick={() => {
               if (folder) return tree.toggle(row.path);
-              if (onSystemOpen !== undefined && opensWithSystem(event, onSystemOpen.mac))
-                return onSystemOpen.open(row.path);
               return onOpen(row.path);
             }}
             onDoubleClick={folder && onNavigateFolder !== undefined ? () => onNavigateFolder(row.path) : undefined}

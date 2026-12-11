@@ -92,8 +92,6 @@ const ROWS: readonly SettingHit[] = [
   ]),
   row("appearance", "Import a herdr-app theme", "From a theme file", ["theme", "herdr-app theme", "import"]),
   row("keybindings", "Import keybinds…", "From a Ghostty config", ["keybinds", "keybindings", "import", "ghostty"]),
-  row("voice", "Languages", "The languages dictation listens for", ["dictation", "speech", "language"]),
-  row("voice", "Speech engine", "Where dictation runs", ["dictation", "dictate", "microphone", "soniox"]),
 ];
 
 const PRIVACY_ROWS: readonly SettingHit[] =

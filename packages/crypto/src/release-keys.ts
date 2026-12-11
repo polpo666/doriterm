@@ -5,7 +5,6 @@
  * fetched to check SHA256SUMS.txt. Rotation: a release signed by the old key ships a build that trusts both keys, and
  * the next release is signed with the new key only.
  *
- * Its own module so that only the desktop e2e build can swap it (apps/desktop/scripts/build.ts, #2945); every shipped
- * build carries exactly these keys, which apps/desktop/test/release-keys.test.ts checks in the production bundle.
+ * Every shipped build carries these keys.
  */
 export const RELEASE_PUBLIC_KEYS: readonly string[] = ["gyHmvVxtAxI8+BK2tzpS9fotce5Tx9/KUiAVgEWp7LY="];

@@ -34,7 +34,7 @@ test.describe("on an iPhone", () => {
     test.skip(browserName !== "webkit", "touch emulation with iOS hover rules is WebKit's");
     await page.goto("/settings");
     const list = page.locator("[data-settings-list]");
-    await tapAndReturn(page, "Voice input");
+    await tapAndReturn(page, "Keybindings");
     await tapAndReturn(page, "Key bar");
     await tapAndReturn(page, "Appearance");
     // The section's Back button, a ghost button with a hover fill, rests too after its tap brought the list back.
@@ -49,8 +49,8 @@ test.describe("on an iPhone", () => {
   test("a row's press fill is neither cut on the left nor square on the right", async ({ page, browserName }) => {
     test.skip(browserName !== "webkit", "touch emulation with iOS hover rules is WebKit's");
     await page.goto("/settings");
-    // Voice input closes its card, the row the owner pressed: its fill must fit the card and round both bottom corners.
-    const row = page.locator("[data-settings-list]").getByRole("button", { name: "Voice input", exact: true });
+    // Keybindings closes its card, the row the owner pressed: its fill must fit the card and round both bottom corners.
+    const row = page.locator("[data-settings-list]").getByRole("button", { name: "Keybindings", exact: true });
     const shape = await row.evaluate((element) => {
       const card = element.closest("[data-settings-card]");
       const scroller =

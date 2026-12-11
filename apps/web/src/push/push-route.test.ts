@@ -5,7 +5,6 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { installShellForwarder } from "../connection/direct-forward.test-support.ts";
 import { type ConnectionSettings, DEFAULT_SETTINGS } from "../connection/settings.ts";
 import { type PairingOffer, parsePairingFragment } from "../pair/fragment.ts";
 import { pairAndRemember, type RememberedHost } from "../pair/handshake.ts";
@@ -15,7 +14,7 @@ import { beginRetire, finishRetire } from "../mesh/enrollment.ts";
 import { SlotNotEnrolled, slotKeys } from "../mesh/identity-slots.ts";
 import { joinedStore, meshFixture, withDevice } from "../mesh/mesh-fixture.test-support.ts";
 import type { KeyValueStore } from "../storage/idb.ts";
-import { loadPushRoute, openPushLink, type PushRoute, routeOf, savePushRoute } from "./push-route.ts";
+import { loadPushRoute, openPushLink, routeOf, savePushRoute } from "./push-route.ts";
 import { SuitePins } from "../connection/suite-pins.ts";
 
 // #2070: the direct path is off, so the push stream is the relay's everywhere. #1381 §8: a browser's was already;
@@ -33,7 +32,6 @@ let bridge: RelayClientBridge;
 let hc: HcSession;
 let host: Host;
 let saved: RememberedHost;
-let lanUrl: string;
 
 async function newOffer(): Promise<{ readonly link: PairingOffer; readonly code: string }> {
   const args = ["pair", "--no-qr", "--web-origin", "https://web.example", "--state-dir", stateDir];
@@ -93,8 +91,6 @@ beforeAll(async () => {
     log: () => {},
   });
   await relay.answers.next();
-  lanUrl = host.e2ee?.lanUrls[0] ?? "";
-  if (lanUrl === "") throw new Error("a host with a LAN listener named no direct URL");
   const { link } = await newOffer();
   const remembered: RememberedHost[] = [];
   await pairAndRemember(link, "phone", (entry) => remembered.push(entry), deps);
@@ -112,8 +108,8 @@ afterAll(async () => {
 });
 
 /** A push route to the paired host with `directUrl` in it, as an older build stored it. */
-const relayRoute = (directUrl: string): Extract<PushRoute, { readonly mode: "relay" }> => ({
-  mode: "relay",
+const relayRoute = (directUrl: string) => ({
+  mode: "relay" as const,
   relayUrl: bridge.url,
   hostId: saved.hostId,
   hostKey: saved.hostKey,
@@ -144,14 +140,14 @@ describe("a browser's push stream is the relay's (#1381 §8)", () => {
     }
   }, 30_000);
 
-  test("a route an older build stored keeps its direct address, and a browser ignores it", async () => {
+  test("a stored legacy route uses the relay and drops its saved direct address", async () => {
     const canary = dialCanary();
     try {
       const store = memoryStore();
       await store.put("push-route", relayRoute(canary.url));
       const stored = await loadPushRoute(store);
       if (stored === undefined) throw new Error("the stored push route did not load");
-      expect(stored).toEqual(relayRoute(canary.url));
+      expect(stored).toEqual(routeOf(settingsWith(canary.url)));
       const before = relayDials();
       const link = await openPushLink(stored, { deps });
       expect(canary.opened()).toBe(0);
@@ -161,38 +157,6 @@ describe("a browser's push stream is the relay's (#1381 §8)", () => {
       canary.stop();
     }
   }, 30_000);
-
-  test("the route this app builds leaves the direct address out, in a browser and in the shell alike (#2070)", () => {
-    const relayOnly: PushRoute = { mode: "relay", relayUrl: bridge.url, hostId: saved.hostId, hostKey: saved.hostKey };
-    expect(routeOf(settingsWith(DIRECT))).toEqual(relayOnly);
-
-    const shell = installShellForwarder();
-    try {
-      expect(routeOf(settingsWith(DIRECT))).toEqual(relayOnly);
-      // Only with the direct path switched on does the shell's route keep the address.
-      expect(routeOf(settingsWith(DIRECT), true)).toEqual({ ...relayOnly, directUrl: DIRECT });
-    } finally {
-      shell.restore();
-    }
-  });
-
-  test("a saved route leaves the direct address out, in a browser and in the shell alike (#2070)", async () => {
-    const store = memoryStore();
-    const relayOnly: PushRoute = { mode: "relay", relayUrl: bridge.url, hostId: saved.hostId, hostKey: saved.hostKey };
-    await savePushRoute(relayRoute(DIRECT), store);
-    expect(await loadPushRoute(store)).toEqual(relayOnly);
-
-    const shell = installShellForwarder();
-    try {
-      await savePushRoute(relayRoute(DIRECT), store);
-      expect(await loadPushRoute(store)).toEqual(relayOnly);
-      // Only with the direct path switched on does the shell's saved route keep the address.
-      await savePushRoute(relayRoute(DIRECT), store, true);
-      expect(await loadPushRoute(store)).toMatchObject({ directUrl: DIRECT });
-    } finally {
-      shell.restore();
-    }
-  });
 
   test("a machine of another mesh keeps that mesh's key slot through save and load, and its push session uses that key (#2861)", async () => {
     const route = routeOf({ ...settingsWith(DIRECT), keySlot: "second" });
@@ -246,33 +210,4 @@ describe("a browser's push stream is the relay's (#1381 §8)", () => {
     link.close();
     await expect(stale.dh(new Uint8Array(32).fill(9))).rejects.toBeInstanceOf(SlotNotEnrolled);
   });
-});
-
-describe("the desktop shell's direct push race stays behind the switch (#446, #2070)", () => {
-  test("with the forwarder present and the switch off, the push session is the relay's and no socket goes to the address", async () => {
-    const shell = installShellForwarder();
-    const canary = dialCanary();
-    try {
-      const before = relayDials();
-      const link = await openPushLink(relayRoute(canary.url), { deps });
-      expect(canary.opened()).toBe(0);
-      expect(relayDials()).toBe(before + 1);
-      link.close();
-    } finally {
-      canary.stop();
-      shell.restore();
-    }
-  });
-
-  test("switched on for this test, the push session opens on the host's own listener, and the relay is not dialled", async () => {
-    const shell = installShellForwarder();
-    try {
-      const before = relayDials();
-      const link = await openPushLink(relayRoute(lanUrl), { deps, directPath: true });
-      expect(relayDials()).toBe(before);
-      link.close();
-    } finally {
-      shell.restore();
-    }
-  }, 30_000);
 });

@@ -178,13 +178,11 @@ export const SCREENS: readonly Screen[] = [
       await expect(page.getByRole("combobox", { name: "Command" })).toBeFocused();
     },
   },
-  ...(["This device", "Machines", "Appearance", "Terminal", "Keybindings", "Voice input"] as const).map(
-    (label): Screen => ({
-      name: `settings-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-      start: "layout",
-      open: (page) => section(page, label),
-    }),
-  ),
+  ...(["This device", "Machines", "Appearance", "Terminal", "Keybindings"] as const).map((label): Screen => ({
+    name: `settings-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+    start: "layout",
+    open: (page) => section(page, label),
+  })),
   {
     name: "settings-storage-error",
     start: "layout",

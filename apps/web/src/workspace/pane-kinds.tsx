@@ -1,25 +1,19 @@
 import type { HcConnection } from "@doriface/client";
 import type { JsonObject } from "@doriface/protocol";
 import { DEVICES_MOD } from "@doriface/protocol/layout";
-import { PANEL_MODS, readBrowserZoom, readFilesState, readViewerState } from "@doriface/protocol/panels";
+import { PANEL_MODS, readFilesState, readViewerState } from "@doriface/protocol/panels";
 import { Button } from "@doriface/ui";
 import {
   FileImage,
   FileText,
   FolderOpen,
   GitBranch,
-  Globe,
   History,
   MonitorSmartphone,
   Puzzle,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { BROWSER_MOD } from "../browser/browser-kind.ts";
-import { BrowserPane } from "../browser/browser-pane.tsx";
-import { shownAddress } from "../browser/browser-bridge.ts";
-import type { PaneGrant } from "../browser/use-agent-grant.ts";
-import type { BrowserEndpoint } from "@doriface/protocol/panels";
 import { CHANGES_MOD } from "../changes/changes-kind.ts";
 import { DiffPane } from "../changes/diff-pane.tsx";
 import { DevicesHub } from "../devices/devices-hub.tsx";
@@ -48,9 +42,7 @@ export interface PanelActions {
   readonly editLayout: (machine: string | undefined, edit: (doc: JsonObject) => JsonObject | null) => Promise<unknown>;
   /** Opens a panel (a viewer, say) beside the focused pane, as the Files tab does. */
   readonly openPanel: Panels["openPanel"];
-  /** Answers an agent's grant on a browser pane with where this app listens for it (#3207). */
-  readonly answerGrant: (tab: string, pane: string, key: string, endpoint: BrowserEndpoint) => void;
-  /** The person takes a browser pane back from the agent driving it. */
+  /** The person takes a pane back from the agent driving it. */
   readonly takeBack: (tab: string, pane: string) => void;
 }
 
@@ -69,7 +61,6 @@ export interface PaneBodyContext {
   readonly actions: PanelActions;
   /** Types into a terminal once a view shows it (a restored command from Sessions). */
   readonly sends: Pick<PaneSends, "typeWhenShown">;
-  readonly grant: PaneGrant | null;
   /**
    * Focuses the pane, for a body whose clicks never reach the page (a browser pane's native view, #3331); absent where the
    * pane is the only one on screen.
@@ -177,27 +168,6 @@ const files: PaneKind = {
   },
 };
 
-const browser: PaneKind = {
-  id: "browser",
-  icon: Globe,
-  draws: (mod, props) => mod === BROWSER_MOD && text(props, "url") !== null,
-  title: (_mod, props) => shownAddress(text(props, "url") ?? "") || "New page",
-  body: (ctx) => (
-    <BrowserPane
-      id={`${ctx.tab}/${ctx.pane}`}
-      url={text(ctx.props, "url") ?? ""}
-      via={text(ctx.props, "via")}
-      zoom={readBrowserZoom(ctx.props?.["zoom"])}
-      shown={ctx.shown}
-      onNavigated={(url) => setProps(ctx)({ url })}
-      onZoom={(factor) => setProps(ctx)({ zoom: factor })}
-      {...(ctx.focus === undefined ? {} : { onFocus: ctx.focus })}
-      grant={ctx.grant}
-      onGranted={(key, endpoint) => ctx.actions.answerGrant(ctx.tab, ctx.pane, key, endpoint)}
-    />
-  ),
-};
-
 const devices: PaneKind = {
   id: "devices",
   icon: MonitorSmartphone,
@@ -248,7 +218,7 @@ const unknown: PaneKind = {
 };
 
 /** Every kind of pane besides the terminal, the first that draws a block drawing it; `unknown` takes the rest. */
-export const PANE_KINDS: readonly PaneKind[] = [image, viewer, diff, files, browser, devices, sessions, unknown];
+export const PANE_KINDS: readonly PaneKind[] = [image, viewer, diff, files, devices, sessions, unknown];
 
 export const paneKindOf = (mod: string, props: JsonObject | null): PaneKind =>
   PANE_KINDS.find((kind) => kind.draws(mod, props)) ?? unknown;

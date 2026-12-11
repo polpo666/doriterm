@@ -20,7 +20,6 @@ import { ShortcutsScreen } from "./screens/shortcuts.tsx";
 import { SidebarRecomposeScreen } from "./screens/sidebar-recompose.tsx";
 import { StatesScreen } from "./screens/states.tsx";
 import { TerminalFindScreen } from "./screens/terminal-find.tsx";
-import { VoiceScreen } from "./screens/voice.tsx";
 
 export const ROUTES = [
   { id: "primitives", title: "Primitives", render: PrimitivesScreen },
@@ -41,7 +40,6 @@ export const ROUTES = [
   { id: "waiting-keys", title: "Waiting for input", render: WaitingKeysScreen },
   { id: "mcp-agents", title: "MCP clients: Settings", render: McpAgentsScreen },
   { id: "mcp-attach", title: "MCP clients: connect", render: McpAttachScreen },
-  { id: "voice", title: "Voice input", render: VoiceScreen },
   { id: "terminal-find", title: "Find in terminal", render: TerminalFindScreen },
   { id: "concept-keyboard", title: "Concept: Settings keyboard", render: ConceptKeyboardScreen },
 ] as const satisfies readonly { id: string; title: string; render: ComponentType }[];

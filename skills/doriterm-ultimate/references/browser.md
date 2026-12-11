@@ -1,18 +1,5 @@
 # Ports and browsers
 
-`dt.browser.open(url, { on, beside, side, space, asked, dryRun })` opens an http or https page in a browser pane of
-the window (a `doriterm.browser` block `{ url }`), as a link set to open in the browser pane does: beside a pane, or
-in its own tab named by the page's host. A pane already showing that page is kept and nothing is written. Returns the
-change with `pane`, the address to pass to `dt.browser.connect`. The write is journaled, so `dt.workspace.undo()`
-takes it back. It is `dt.panes.open` with kind `browser`; close the pane with `dt.panes.close`. The CLI's
-`browser open` and the MCP tool `browser_open` run the same call.
-
-`dt.browser.zoom(pane, factor, { dryRun })` sets the page zoom of a browser pane (`props.zoom` on its block, 0.25 to
-5, 1 is 100%): the desktop app shows the page at it on every device and keeps it as the page navigates. A pane that
-is no browser pane, or a factor out of range, is `usage` before anything is written; the write is journaled like
-`open`. The CLI's `browser zoom` and the MCP tool `browser_zoom` run the same call.
-
-
 Two hc capabilities (cores that advertise `net` and `browser` in `hello.features`; an older core
 there is `unsupported` with code `needs_hc`, and its hint names the update).
 
@@ -48,32 +35,3 @@ what it opened. `stream` (and so `connectDoriterm`) refuses a pane another agent
 `held`). Events: `browser` with `{ id, event, actor }` (`opened`, `closed`, `connected`,
 `disconnected`, `navigated` with `url`, `focus` with `focused`); `actor` is the agent's terminal
 or `{ kind: "client" }`.
-
-### The desktop app's browser pane
-
-A browser pane in the Doriterm desktop app is a page in the app itself (an Electron view in its own session), not hc's
-browser. An agent drives it with omowright through `dt.browser.connect`:
-
-```js
-const { omowright } = await loadOmowright()            // the browser skill's loader, or: await import("omowright")
-const page = await dt.browser.connect("local/tb3/p7", { omowright })   // an omowright Page on that pane
-// use the Page as with any omowright engine: goto, snapshot, locator clicks and fills, screenshot
-await dt.browser.release("local/tb3/p7")              // gives it back; the chip goes away
-```
-
-- **What happens.** `connect` checks the address is a `doriterm.browser` pane in that machine's layout. It writes a
-  hold into the machine's `doriterm.ui` document, `holds["local/<tab>/<pane>"] = { kind: "agent", terminal, key, at }`,
-  where `key` is the SHA-256 of a secret that never leaves this process. The desktop app showing the pane shows
-  "<terminal> is driving this page" with **Take back**, then opens that pane's CDP on 127.0.0.1 and answers with
-  `endpoint: { port, app }` in the hold. `connect` dials it, presents the secret, and hands the stream to omowright's
-  `connectDoriterm`. Nothing goes through the relay.
-- **What the agent can reach.** One target, that pane's page, under made-up ids. It cannot reach the app's own page,
-  another pane, a new tab, cookie reads, file uploads or browser-level commands. Pages stay http(s). Navigate the
-  Page to change pages; closing the page only ends the agent's own session.
-- **Errors.** `missing` (no browser pane at that address), `held` (another agent holds it), `not_shown` (no desktop
-  app answered within `answerMs`, default 30 s: the pane's tab must be shown in the desktop app; a browser tab cannot
-  be driven), `taken_back` (the person took it back before the answer), and `not_reachable`. The app's endpoint is
-  on the computer running the app, so an agent on another machine needs hc to carry that port, which herdr-core does
-  not do yet (herdrdev/herdr-core#484). When the person presses Take back, the connection closes and the next omowright
-  call fails. Connect again only if they agree.
-

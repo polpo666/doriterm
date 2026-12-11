@@ -29,7 +29,7 @@ function checkout(changelog: string, fragments: Record<string, string> = {}): st
   if (Object.keys(fragments).length > 0) mkdirSync(join(dir, "changes", "unreleased"), { recursive: true });
   for (const [name, text] of Object.entries(fragments)) writeFileSync(join(dir, "changes", "unreleased", name), text);
   mkdirSync(join(dir, "assets"));
-  writeFileSync(join(dir, "assets", "Doriterm-1.2.0-x86_64.AppImage"), "");
+  writeFileSync(join(dir, "assets", "doriface-host-linux-x64"), "");
   return dir;
 }
 
@@ -76,15 +76,15 @@ test("the notes carry the version's own CHANGELOG section", async () => {
   expect(code).toBe(0);
   expect(out).toContain("- A thing users see. (#7)");
   expect(out).not.toContain("Something coming");
-  expect(out).toContain("Doriterm-1.2.0-x86_64.AppImage");
+  expect(out).toContain("doriface-host-linux-x64");
 });
 
-test("the downloads list the zip and the installer but not their .blockmap or the update feed", async () => {
+test("the downloads list the host and Web bundle", async () => {
   const dir = checkout(CHANGELOG);
   for (const name of [
-    "Doriterm-1.2.0-arm64-mac.zip",
+    "doriterm-web-1.2.0.zip",
     "Doriterm-1.2.0-arm64-mac.zip.blockmap",
-    "Doriterm-1.2.0-x64-setup.exe",
+    "install.sh",
     "Doriterm-1.2.0-x64-setup.exe.blockmap",
     "latest-mac.yml",
   ]) {
@@ -92,8 +92,8 @@ test("the downloads list the zip and the installer but not their .blockmap or th
   }
   const { code, out } = await run(dir, "1.2.0", "assets");
   expect(code).toBe(0);
-  expect(out).toContain("- **macOS, Apple silicon:** `Doriterm-1.2.0-arm64-mac.zip`\n");
-  expect(out).toContain("- **Windows x64:** `Doriterm-1.2.0-x64-setup.exe`\n");
+  expect(out).toContain("- **Web client and PWA (static files):** `doriterm-web-1.2.0.zip`\n");
+  expect(out).toContain("`install.sh`\n");
   expect(out).not.toContain(".blockmap");
 });
 
@@ -167,7 +167,7 @@ test("the release workflow checks the CHANGELOG section before any build", () =>
   const runs = version.steps.flatMap((step) => (step.run === undefined ? [] : [step.run]));
   expect(runs).toContain('bun .github/scripts/release-notes.ts --check "$VERSION"');
   // Every build waits on the version job, so a missing section stops the run before an hour of builds.
-  for (const id of ["desktop", "web"]) expect(workflow.jobs[id]?.needs).toBe("version");
+  for (const id of ["host", "web"]) expect(workflow.jobs[id]?.needs).toBe("version");
 });
 
 /**

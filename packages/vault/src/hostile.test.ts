@@ -3,7 +3,7 @@ import { EMPTY_VAULT, mergeVaults, parseVaultDoc, type VaultDoc } from "./doc.ts
 import { MESH, contextOf, testDevice, type TestDevice } from "./testing.ts";
 import { maintain, readEntry, resolveVault, writeEntry } from "./vault.ts";
 
-const SONIOX = "soniox";
+const ENTRY = "test-entry";
 const fields = (key: string) => ({ $default: { type: "secret", value: key } }) as const;
 const AGE = "YWdlLWVuY3J5cHRpb24"; // base64 of "age-encryption": every sealed wrap starts with it
 
@@ -41,7 +41,7 @@ async function twoDeviceVault(): Promise<{ doc: VaultDoc; laptop: TestDevice; ph
   let doc = await maintain(EMPTY_VAULT, contextOf(laptop, members));
   doc = await maintain(doc, contextOf(phone, members));
   doc = await maintain(doc, contextOf(laptop, members));
-  doc = await writeEntry(doc, contextOf(laptop, members), SONIOX, fields("sk-1"));
+  doc = await writeEntry(doc, contextOf(laptop, members), ENTRY, fields("sk-1"));
   return { doc, laptop, phone };
 }
 
@@ -54,7 +54,7 @@ describe("a hostile writer of one core's document", () => {
     merged = await maintain(merged, contextOf(phone, members));
     merged = await maintain(merged, contextOf(laptop, members));
     merged = mergeVaults(merged, hostile, MESH);
-    const reads = await Promise.all(members.map((device) => readEntry(merged, contextOf(device, members), SONIOX)));
+    const reads = await Promise.all(members.map((device) => readEntry(merged, contextOf(device, members), ENTRY)));
     for (const read of reads)
       expect(read.kind === "open" && read.payload.fields["$default"]).toEqual({ type: "secret", value: "sk-1" });
   });
@@ -63,7 +63,7 @@ describe("a hostile writer of one core's document", () => {
     const { doc, laptop, phone } = await twoDeviceVault();
     const members = [laptop, phone];
     const merged = mergeVaults(parseVaultDoc(poison(asJson(doc))), doc, MESH);
-    const read = await readEntry(merged, contextOf(phone, members), SONIOX);
+    const read = await readEntry(merged, contextOf(phone, members), ENTRY);
     expect(read.kind).toBe("open");
   });
 
@@ -74,7 +74,7 @@ describe("a hostile writer of one core's document", () => {
     const planted = mergeVaults(doc, parseVaultDoc(plantHolder(asJson(doc))), MESH);
     const kept = await maintain(planted, contextOf(laptop, members));
     expect(resolveVault(kept, contextOf(laptop, members)).tier?.gen).toBe(before);
-    const read = await readEntry(kept, contextOf(phone, members), SONIOX);
+    const read = await readEntry(kept, contextOf(phone, members), ENTRY);
     expect(read.kind === "open" && read.payload.needsRotation).not.toBe(true);
   });
 });
@@ -83,11 +83,11 @@ describe("a device whose member view lags behind", () => {
   test("does not delete a new member's generation or entries it cannot yet place", async () => {
     const [laptop, newcomer] = [await testDevice(), await testDevice()];
     let doc = await maintain(EMPTY_VAULT, contextOf(newcomer, [laptop, newcomer]));
-    doc = await writeEntry(doc, contextOf(newcomer, [laptop, newcomer]), SONIOX, fields("sk-new"));
+    doc = await writeEntry(doc, contextOf(newcomer, [laptop, newcomer]), ENTRY, fields("sk-new"));
     const lagging = await maintain(doc, contextOf(laptop, [laptop]));
     expect(Object.keys(lagging.tiers)).toEqual(Object.keys(doc.tiers));
     expect(Object.keys(lagging.entries)).toEqual(Object.keys(doc.entries));
-    const read = await readEntry(lagging, contextOf(newcomer, [laptop, newcomer]), SONIOX);
+    const read = await readEntry(lagging, contextOf(newcomer, [laptop, newcomer]), ENTRY);
     expect(read.kind === "open" && read.payload.fields["$default"]).toEqual({ type: "secret", value: "sk-new" });
   });
 
@@ -129,7 +129,7 @@ describe("items from keys outside the mesh", () => {
     const kept = await maintain(seen, later);
     expect(Object.keys(kept.tiers)).toEqual(Object.keys(doc.tiers));
     expect(Object.keys(kept.devices).toSorted()).toEqual(members.map((member) => member.signPub).toSorted());
-    const read = await readEntry(kept, contextOf(phone, members), SONIOX);
+    const read = await readEntry(kept, contextOf(phone, members), ENTRY);
     expect(read.kind).toBe("open");
   });
 });
@@ -142,7 +142,7 @@ describe("a machine that deletes a removed device's wrap", () => {
     doc = await maintain(doc, contextOf(phone, all));
     doc = await maintain(doc, contextOf(lost, all));
     doc = await maintain(doc, contextOf(laptop, all));
-    doc = await writeEntry(doc, contextOf(laptop, all), SONIOX, fields("sk-1"));
+    doc = await writeEntry(doc, contextOf(laptop, all), ENTRY, fields("sk-1"));
     const tier = resolveVault(doc, contextOf(laptop, all)).tier;
     if (tier === undefined) throw new Error("expected a tier");
     const holders = { ...doc.wraps[tier.id] };
@@ -163,9 +163,9 @@ describe("a generation no current member can open", () => {
     expect(resolveVault(doc, contextOf(phone, [reinstalled, phone])).tier?.gen).toBe((gen ?? 0) + 1);
     doc = await maintain(doc, contextOf(phone, [reinstalled, phone]));
     doc = await maintain(doc, contextOf(reinstalled, [reinstalled, phone]));
-    doc = await writeEntry(doc, contextOf(phone, [reinstalled, phone]), SONIOX, fields("sk-2"));
+    doc = await writeEntry(doc, contextOf(phone, [reinstalled, phone]), ENTRY, fields("sk-2"));
     doc = await maintain(doc, contextOf(phone, [reinstalled, phone]));
-    const read = await readEntry(doc, contextOf(reinstalled, [reinstalled, phone]), SONIOX);
+    const read = await readEntry(doc, contextOf(reinstalled, [reinstalled, phone]), ENTRY);
     expect(read.kind).toBe("open");
   });
 });

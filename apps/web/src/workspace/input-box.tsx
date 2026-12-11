@@ -1,5 +1,5 @@
 import { CornerDownLeft } from "lucide-react";
-import { type CSSProperties, type ReactNode, type Ref, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type Ref, useLayoutEffect, useRef, useState } from "react";
 import { Button, cn } from "@doriface/ui";
 
 export interface InputBoxProps {
@@ -12,8 +12,6 @@ export interface InputBoxProps {
    * while the tap is handled, never for one made as the card mounts after it.
    */
   readonly fieldRef?: Ref<HTMLTextAreaElement>;
-  /** Drawn just before Enter, as the Herdr app's card holds its mic there. */
-  readonly accessory?: ReactNode;
   readonly className?: string;
   readonly style?: CSSProperties;
 }
@@ -29,9 +27,9 @@ const MAX_HEIGHT_PX = 5 * 22 + 22;
  * input method, autocorrect and Hangul composition in a real field, and Send writes the line and presses Return. The
  * field sends nothing before Send, which is the difference from typing in the terminal itself; Enter only starts a new
  * line (#2766). It wraps and grows, so the whole draft is in view while it is written (#949). On the phone it lives in
- * the input card over the keys row, which its toggle opens (#2778): one slim line with the mic and Send inline.
+ * the input card over the keys row, which its toggle opens (#2778): one slim line with Send inline.
  */
-export function InputBox({ onSend, draftKey, fieldRef, accessory, className, style }: InputBoxProps) {
+export function InputBox({ onSend, draftKey, fieldRef, className, style }: InputBoxProps) {
   const [text, setTextState] = useState(() => drafts.get(draftKey) ?? "");
   const [focused, setFocused] = useState(false);
   const field = useRef<HTMLTextAreaElement | null>(null);
@@ -69,8 +67,8 @@ export function InputBox({ onSend, draftKey, fieldRef, accessory, className, sty
     onSend(line);
     setText("");
   };
-  // One slim line, as a phone's message field: the pill holds the field, then the mic and Send inline at its end, so the
-  // card is one 44 px row over the keys until the text wraps. The icons sit on the last line as the field grows.
+  // One slim line, as a phone's message field: the pill holds the field, then Send inline at its end, so the
+  // card is one 44 px row over the keys until the text wraps. Send sits on the last line as the field grows.
   return (
     <div className={cn("px-1.5 py-1", className)} style={style}>
       <div
@@ -110,26 +108,17 @@ export function InputBox({ onSend, draftKey, fieldRef, accessory, className, sty
           className="h-11 min-w-0 flex-1 resize-none bg-transparent py-[11px] pl-3.5 font-mono text-base leading-[1.375rem] wrap-break-word whitespace-pre-wrap text-foreground outline-none placeholder:text-muted-foreground"
           placeholder="Type"
         />
-        {/* As Send: a press here keeps the field's focus, so the keyboard stays up and the card does not move under the
-            finger before the press ends (the mic's tap was lost to that move). Inline, the mic takes the small size. */}
-        <span
-          data-slot="input-actions"
-          className="flex shrink-0 items-center gap-2 [&_button]:size-11 [&_button]:min-w-11"
+        <Button
+          type="button"
+          variant="primary"
+          aria-label="Send"
+          // Keep focus in the field so a press does not dismiss the on-screen keyboard.
           onMouseDown={(event) => event.preventDefault()}
+          onClick={send}
+          className="size-11 min-w-11 shrink-0 rounded-full p-0 [&_svg:not([data-slot=spinner])]:size-5"
         >
-          {accessory}
-          <Button
-            type="button"
-            variant="primary"
-            aria-label="Send"
-            // A press that moved focus to this button would put the phone's keyboard down mid-sentence.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={send}
-            className="shrink-0 rounded-full p-0 [&_svg:not([data-slot=spinner])]:size-5"
-          >
-            <CornerDownLeft aria-hidden />
-          </Button>
-        </span>
+          <CornerDownLeft aria-hidden />
+        </Button>
       </div>
     </div>
   );

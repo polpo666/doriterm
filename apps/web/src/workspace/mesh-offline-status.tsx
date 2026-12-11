@@ -1,9 +1,7 @@
 import type { MeshUplink } from "@doriface/protocol";
-import { Spinner, StatusBarItem } from "@doriface/ui";
+import { StatusBarItem } from "@doriface/ui";
 import { CloudOff } from "lucide-react";
-import type { MeshRecovery } from "./mesh-recovery.ts";
 import { formatAge } from "./model.ts";
-import { RetryButton } from "./retry-button.tsx";
 
 /**
  * The uplink to say in the bar, or null: only one that will not come back by itself (stopped, or a state this page
@@ -24,7 +22,7 @@ export function meshOfflineDetail(uplink: MeshUplink, now: number): string {
     case "stopped":
     case "unknown":
     case "up":
-      return `${head} It will not reconnect by itself: quit and reopen Doriterm, or restart doriface-host.`;
+      return `${head} It will not reconnect by itself: restart doriface-host.`;
   }
 }
 
@@ -32,30 +30,17 @@ export function meshOfflineDetail(uplink: MeshUplink, now: number): string {
  * Takes Connected's place while this machine's host is out of the mesh (#2378): this page reaches the host, but no other
  * device does, so Connected would say a state the mesh does not share.
  */
-export function MeshOfflineStatus({
-  uplink,
-  recovery,
-}: {
-  readonly uplink: MeshUplink;
-  readonly recovery: MeshRecovery;
-}) {
-  const failed = recovery.failure === null ? "" : ` Restarting it failed: ${recovery.failure}`;
-  const detail = `${meshOfflineDetail(uplink, Date.now())}${failed}`;
-  const restarting = recovery.step === "restarting";
+export function MeshOfflineStatus({ uplink }: { readonly uplink: MeshUplink }) {
   return (
     <span
       role="status"
       data-mesh-offline={uplink.state}
-      data-mesh-recovery={recovery.step}
       className="flex min-w-0 items-center gap-2"
-      title={detail}
+      title={meshOfflineDetail(uplink, Date.now())}
     >
-      <StatusBarItem icon={restarting ? <Spinner /> : <CloudOff aria-hidden />}>
-        <span className="text-foreground">
-          {restarting ? "Mesh offline · restarting this computer's host" : "Mesh offline"}
-        </span>
+      <StatusBarItem icon={<CloudOff aria-hidden />}>
+        <span className="text-foreground">Mesh offline</span>
       </StatusBarItem>
-      {recovery.step === "retry" ? <RetryButton size="sm" onRetry={recovery.retry} /> : null}
     </span>
   );
 }

@@ -21,19 +21,12 @@ const handlers = {
       onFocusSidebar: noop,
       onFilterSidebar: noop,
       onSession: () => true,
-      onDictate: () => true,
       onOpenFile: () => true,
       onOpenFiles: () => true,
-      onOpenBrowser: () => true,
     },
     noop,
   ),
-  phone: phoneActions(
-    noop,
-    noop,
-    () => true,
-    () => true,
-  ),
+  phone: phoneActions(noop, noop, () => true),
 } satisfies Record<Shell, (action: string) => boolean>;
 
 describe("every palette row runs something", () => {
@@ -55,15 +48,12 @@ describe("every palette row runs something", () => {
   );
 });
 
-const plusIds = (browser: boolean) =>
-  availableActions("desktop", true, null, undefined, false, browser)
-    .slice(0, 3)
-    .map(({ id }) => id);
-
-test("the desktop palette leads with what the tab strip's + opens, in its order: a terminal, a file, a browser (#3201)", () => {
-  expect(plusIds(true)).toEqual(["tab.new", "app.open_file", "app.open_browser"]);
-  expect(plusIds(false)).not.toContain("app.open_browser");
-  expect(handlers.desktop("app.open_browser")).toBe(true);
+test("the palette lists the two creation actions first", () => {
+  expect(
+    availableActions("desktop", true)
+      .slice(0, 2)
+      .map(({ id }) => id),
+  ).toEqual(["tab.new", "app.open_file"]);
 });
 
 const sessionRows = (shell: Shell, inView: boolean) =>
@@ -117,10 +107,8 @@ describe("moving a tab", () => {
           onFocusSidebar: noop,
           onFilterSidebar: noop,
           onSession: () => true,
-          onDictate: () => true,
           onOpenFile: () => false,
           onOpenFiles: () => false,
-          onOpenBrowser: () => false,
           focusedTab: () => focused,
         },
         noop,
@@ -165,64 +153,6 @@ describe("space rename (#395)", () => {
   });
 });
 
-const dictateDesktop = (onDictate: () => boolean) =>
-  desktopActions(
-    {
-      terminals: [],
-      layout,
-      ...spaces(),
-      onNew: noop,
-      onNewSpace: () => undefined,
-      onSplit: noop,
-      onCloseTab: noop,
-      onClosePane: noop,
-      onRenameTab: noop,
-      onToggleSidebar: noop,
-      onFocusSidebar: noop,
-      onFilterSidebar: noop,
-      onSession: () => true,
-      onDictate,
-      onOpenFile: () => false,
-      onOpenFiles: () => false,
-      onOpenBrowser: () => false,
-    },
-    noop,
-  );
-
-describe("dictation (#194)", () => {
-  test.each(["desktop", "phone"] as const)(
-    "%s: Dictate is a palette row with a session in view, and left out without",
-    (shell) => {
-      const dictate = (inView: boolean) => availableActions(shell, inView).filter(({ id }) => id === "voice.dictate");
-      expect(dictate(true)).toEqual([{ id: "voice.dictate" }]);
-      expect(dictate(false)).toEqual([]);
-    },
-  );
-
-  test("the row and a bound key run the shell's dictation, and leave the key alone when it has none", () => {
-    const runs: string[] = [];
-    expect(dictateDesktop(() => (runs.push("desktop"), true))("voice.dictate")).toBe(true);
-    expect(dictateDesktop(() => false)("voice.dictate")).toBe(false);
-    expect(
-      phoneActions(
-        noop,
-        noop,
-        () => true,
-        () => (runs.push("phone"), true),
-      )("voice.dictate"),
-    ).toBe(true);
-    expect(
-      phoneActions(
-        noop,
-        noop,
-        () => true,
-        () => false,
-      )("voice.dictate"),
-    ).toBe(false);
-    expect(runs).toEqual(["desktop", "phone"]);
-  });
-});
-
 const spaceHandler = (spaceKeys: readonly string[], active: string | null, calls: string[]) =>
   desktopActions(
     {
@@ -240,10 +170,8 @@ const spaceHandler = (spaceKeys: readonly string[], active: string | null, calls
       onFocusSidebar: noop,
       onFilterSidebar: noop,
       onSession: () => true,
-      onDictate: () => false,
       onOpenFile: () => false,
       onOpenFiles: () => false,
-      onOpenBrowser: () => false,
     },
     noop,
   );

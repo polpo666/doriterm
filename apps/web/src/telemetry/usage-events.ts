@@ -12,7 +12,6 @@ export type TelemetryFeature =
   | "file_viewer"
   | "command_palette"
   | "approval_card"
-  | "dictation"
   | "keys_bar"
   | "theme_change"
   | "skill_install"

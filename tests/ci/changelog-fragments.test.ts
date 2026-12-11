@@ -165,7 +165,7 @@ test("every fragment in this repository has the shape the release can place", ()
   }
 });
 
-/** A checkout laid out as the repository: the two scripts, CHANGELOG.md, the desktop version and the fragments. */
+/** A checkout laid out as the repository: the two scripts, CHANGELOG.md, the root version and the fragments. */
 function checkout(): string {
   const dir = mkdtempSync(join(tmpdir(), "changelog-assemble-"));
   dirs.push(dir);
@@ -174,8 +174,7 @@ function checkout(): string {
     copyFileSync(join(SCRIPTS, name), join(dir, ".github", "scripts", name));
   }
   copyFileSync(join(FIXTURE, "CHANGELOG.md"), join(dir, "CHANGELOG.md"));
-  mkdirSync(join(dir, "apps", "desktop"), { recursive: true });
-  writeFileSync(join(dir, "apps", "desktop", "package.json"), '{ "version": "1.3.0" }\n');
+  writeFileSync(join(dir, "package.json"), '{ "version": "1.3.0" }\n');
   cpSync(join(FIXTURE, "fragments"), join(dir, FRAGMENT_DIR), { recursive: true });
   return dir;
 }
@@ -194,7 +193,7 @@ async function assemble(dir: string, ...args: string[]): Promise<{ code: number;
   return { code, out: out + err };
 }
 
-test("the CLI writes the section for apps/desktop/package.json's version, deletes the fragments, and a rerun is a no-op", async () => {
+test("the CLI writes the section for package.json's version, deletes the fragments, and a rerun is a no-op", async () => {
   const dir = checkout();
   const first = await assemble(dir, "--date", "2026-11-08");
   expect(first.code).toBe(0);
@@ -205,9 +204,9 @@ test("the CLI writes the section for apps/desktop/package.json's version, delete
   expect(readFileSync(join(dir, "CHANGELOG.md"), "utf8")).toBe(expected());
 });
 
-test("the CLI takes a version given without --date over apps/desktop/package.json's, which may be a prerelease (#2471)", async () => {
+test("the CLI takes a version given without --date over package.json's, which may be a prerelease (#2471)", async () => {
   const dir = checkout();
-  writeFileSync(join(dir, "apps", "desktop", "package.json"), '{ "version": "1.3.0-beta.1" }\n');
+  writeFileSync(join(dir, "package.json"), '{ "version": "1.3.0-beta.1" }\n');
   const result = await assemble(dir, "1.3.0");
   expect(result.out).not.toContain("is not a release version");
   expect(result.code).toBe(0);

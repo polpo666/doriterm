@@ -51,7 +51,7 @@ export const ACTIONS: readonly ActionDef[] = [
   app("pane.zoom", "Zoom pane", "toggle_split_zoom"),
   app("agent.next", "Next agent"),
   app("agent.prev", "Previous agent"),
-  // No default chord, as with Dictate: any free one would collide with a terminal program (#1448).
+  // No default chord: any free one would collide with a terminal program (#1448).
   app("agent.waiting", "Open the next agent that needs you"),
   app("layout.toggle:sidebar", "Show or hide the sidebar"),
   // Not Ghostty's `inspector:toggle`, which opens its terminal inspector: this is the space's Files/Changes column (#3130).
@@ -67,8 +67,6 @@ export const ACTIONS: readonly ActionDef[] = [
   app("space.next", "Next space"),
   app("space.prev", "Previous space"),
   app("space.new", "New space"),
-  // No default chord (#194): any free one would collide with a terminal program; it is bound in Settings > Keybindings.
-  app("voice.dictate", "Dictate"),
   app("app.palette", "Command palette", "toggle_command_palette"),
   app("app.settings", "Open settings", "open_config"),
   app("app.help", "Keyboard shortcuts"),
@@ -80,8 +78,6 @@ export const ACTIONS: readonly ActionDef[] = [
   app("app.open_file", "Open file"),
   // The tab strip's + Files (#3394): the focused terminal's folder as a pane of its own. No default chord, as Open file.
   app("app.open_files", "Open Files"),
-  // The tab strip's + Browser, desktop app only: a browser pane with no address yet (#3201). No default chord.
-  app("app.open_browser", "Open browser"),
   app("app.zoom_in", "Larger terminal text", "increase_font_size:1"),
   app("app.zoom_out", "Smaller terminal text", "decrease_font_size:1"),
   app("app.zoom_reset", "Reset terminal text size", "reset_font_size"),

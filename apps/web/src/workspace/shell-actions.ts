@@ -15,7 +15,6 @@ const SHELL_ACTIONS: Readonly<Record<Shell, readonly string[]>> = {
     // What the tab strip's + opens, in its order (#3201).
     "tab.new",
     "app.open_file",
-    "app.open_browser",
     "app.open_files",
     "pane.split:right",
     "pane.split:down",
@@ -39,7 +38,6 @@ const SHELL_ACTIONS: Readonly<Record<Shell, readonly string[]>> = {
     "space.next",
     "space.prev",
     "space.new",
-    "voice.dictate",
     "terminal.search",
     "layout.toggle:sidebar",
     "layout.filter:sidebar",
@@ -55,7 +53,6 @@ const SHELL_ACTIONS: Readonly<Record<Shell, readonly string[]>> = {
     "session.rename",
     "session.end",
     "space.rename",
-    "voice.dictate",
     "terminal.search",
     "app.zoom_in",
     "app.zoom_out",
@@ -65,8 +62,8 @@ const SHELL_ACTIONS: Readonly<Record<Shell, readonly string[]>> = {
   ],
 };
 
-/** Actions on the session in view: rename, end, dictating into it, finding in it, and renaming its space. */
-const SESSION_ACTIONS = new Set(["session.rename", "session.end", "voice.dictate", "terminal.search", "space.rename"]);
+/** Actions on the session in view: rename, end, finding in it, and renaming its space. */
+const SESSION_ACTIONS = new Set(["session.rename", "session.end", "terminal.search", "space.rename"]);
 
 /** The strip's tab keys in order, and the selected tab's: what moving a tab is measured against. */
 export interface Strip {
@@ -105,18 +102,13 @@ export function availableActions(
   readOnly: string | null = null,
   strip: Strip = NO_STRIP,
   waiting = false,
-  browser = false,
 ): readonly ShellAction[] {
-  return (
-    SHELL_ACTIONS[shell]
-      // Browser panes exist only in the desktop app (#3201).
-      .filter((id) => id !== "app.open_browser" || browser)
-      .filter((id) => inView || !SESSION_ACTIONS.has(id))
-      .filter((id) => id !== "agent.waiting" || waiting)
-      .filter((id) => !id.startsWith("tab.move:") || canMove(id, strip))
-      .map((id) => {
-        const reason = unavailable(id, inView, readOnly);
-        return reason === undefined ? { id } : { id, unavailable: reason };
-      })
-  );
+  return SHELL_ACTIONS[shell]
+    .filter((id) => inView || !SESSION_ACTIONS.has(id))
+    .filter((id) => id !== "agent.waiting" || waiting)
+    .filter((id) => !id.startsWith("tab.move:") || canMove(id, strip))
+    .map((id) => {
+      const reason = unavailable(id, inView, readOnly);
+      return reason === undefined ? { id } : { id, unavailable: reason };
+    });
 }

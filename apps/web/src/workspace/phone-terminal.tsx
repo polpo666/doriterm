@@ -1,5 +1,5 @@
 import type { HcConnection } from "@doriface/client";
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ApprovalOverlay } from "../approval/approval-overlay.tsx";
 import { RegionBoundary } from "../crash/region-boundary.tsx";
 import { useKeyBarSettings } from "../keybar/store.ts";
@@ -8,9 +8,6 @@ import { useHostPlatform } from "../terminal/host-os.ts";
 import { closesTab } from "../terminal/terminal-end.ts";
 import type { TerminalPort } from "../terminal/terminal-port.ts";
 import { TerminalView } from "../terminal/terminal-view.tsx";
-import { DictateButton } from "../voice/dictate-button.tsx";
-import { useDictation } from "../voice/use-dictation.ts";
-import { VoiceDock } from "../voice/voice-dock.tsx";
 import { KeepScreenOffline } from "./machine-offline.tsx";
 import { machineOf, type Session, terminalTitle } from "./model.ts";
 import { useShown } from "./use-shown.ts";
@@ -54,8 +51,6 @@ export interface PhoneTerminalProps {
   /** Whether the switch sheet is open over this terminal, and its opening and closing (the route holds it). */
   readonly sheet: boolean;
   readonly onSheet: (open: boolean) => void;
-  /** Where this terminal registers its dictation for the shell's palette row and bound key; null while it takes none. */
-  readonly dictate: RefObject<(() => void) | null>;
   /** Reached by a push: slides in from the trailing edge; false on a cold open or switch. */
   readonly arrive: boolean;
   /** Starts a new terminal in a pane under this one, in its tab. */
@@ -76,7 +71,6 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
     onEnded,
     onCloseTab,
     onNewInSpace,
-    dictate,
   } = props;
   const { sheet, onSheet, arrive } = props;
   // Split focus (design proposal section 6): a split tab shows two of its panes at once, the open one in focus, until
@@ -113,7 +107,7 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
   // it the keyboard, and the keys stay where they were under it.
   const [heldUp, setHeldUp] = useState(false);
   const [pad, setPad] = useState(false);
-  // The input card (#2778) is held here: while it is open the mic sits in it, beside Enter, not in the header.
+  // The input card (#2778) is held here so it follows the terminal's keyboard.
   const [card, setCard] = useState(false);
   // The keys bar as drawn, which grows while its field has a row of its own; the terminal keeps clear of all of it.
   const [barHeight, setBarHeight] = useState(0);
@@ -132,28 +126,12 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
   const setBrowsing = (on: boolean): void => setBrowsingOn(on ? terminal.address : null);
   const host = useHostPlatform(connection, machine, offline);
   const sticky = useStickyKeys(port, host);
-  const voice = useDictation();
-  const mic = useRef<HTMLButtonElement>(null);
-  const { toggle } = voice;
-  // An ended view, an offline machine or a terminal browsed read-only has nothing to type into: no mic, no dictation
-  // from the palette, and one under way ends.
-  const untyped = offline || ended || browsing;
-  useEffect(() => {
-    dictate.current = untyped ? null : toggle;
-    return () => {
-      dictate.current = null;
-    };
-  }, [dictate, untyped, toggle]);
-  useEffect(() => {
-    if (untyped) voice.dictation.close();
-  }, [untyped, voice.dictation]);
-  const dictating = voice.state.kind !== "idle" && !untyped;
   const riding = keyboard.up || (mouseOnly && keysShown);
   const hold = (open: boolean): void => {
     if (open) setHeldUp(riding);
   };
   const held = (menu || packs) && heldUp;
-  const placed = keysPlacement({ riding, held, mouseOnly, ended, dictating, browsing, offline, pad });
+  const placed = keysPlacement({ riding, held, mouseOnly, ended, browsing, offline, pad });
   const keysAt = keysBottom(keyboard.inset, keyboard.up);
   const { keysOpen, docked, jumpClearance: keysControls } = placed;
   // The session sheet's rows from this screen: Read-only for a touch terminal that takes typing (browse-mode.ts), and
@@ -164,13 +142,6 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
     browse: mouseOnly || offline || ended ? null : { browsing, setBrowsing },
     tabs: place === null ? null : { ...place, openSwitch: () => onSheet(true) },
   };
-  // The card is on screen only with its keys bar (not while dictation holds that place, nor with the bar put away): only
-  // then does the header give it the mic, so one mic is always within reach.
-  const cardShown = card && !dictating && !offline && !ended && (keysOpen || docked !== null);
-  // With the keys bar on screen the mic sits at its end, before the keyboard's button (mockup P8); the header keeps it
-  // only while the bar is away.
-  const barShown = !ended && !offline && (keysOpen || docked !== null);
-
   // One terminal of the screen: the open one, or in a split the half out of focus, which takes no keys of its own.
   const view = (session: Session, focused: boolean) => {
     const sessionMachine = machineOf(session.address);
@@ -277,7 +248,6 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
                     onCloseTab={onCloseTab}
                   />
                 )}
-                {untyped || cardShown || barShown ? null : <DictateButton voice={voice} target={title} ref={mic} />}
               </>
             }
           />
@@ -324,23 +294,7 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
             </p>
           ) : null}
         </main>
-        {dictating ? (
-          // Dictation takes the keys' place, riding on the soft keyboard when it is up; the transcript is typed past the
-          // sticky modifiers, as written.
-          <VoiceDock
-            voice={voice}
-            target={title}
-            onType={(text) => {
-              port.current?.send(text);
-              port.current?.focus();
-            }}
-            // The mic is the card's again once the dock goes (the card comes back), else the header's: focused after
-            // that render, so the focus never falls to the page with the one it would have reached.
-            onClose={() => requestAnimationFrame(() => mic.current?.focus())}
-            className="pb-[max(0.5rem,var(--safe-bottom))]"
-            {...(keyboard.inset > 0 ? { style: { marginBottom: `${keyboard.inset}px` } } : {})}
-          />
-        ) : offline || ended ? null : (
+        {offline || ended ? null : (
           // Docked, the keys sit under the terminal on the home inset (#2499, #2879).
           <PhoneKeys
             port={port}
@@ -366,12 +320,6 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
             browsing={browsing}
             card={card}
             onCard={setCard}
-            {...(untyped
-              ? {}
-              : {
-                  mic: <DictateButton voice={voice} target={title} ref={mic} />,
-                  barMic: <DictateButton voice={voice} target={title} ref={mic} className="text-foreground" />,
-                })}
             {...(mouseOnly ? { onKeys: setKeysShown } : { onBrowse: setBrowsing })}
           />
         )}

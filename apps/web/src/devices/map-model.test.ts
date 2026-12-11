@@ -65,17 +65,14 @@ test("the legend lists only the tones on the map, in a fixed order", () => {
 });
 
 test("the strip counts live relay links as sealed, every non-relay remote link as direct, and live terminals", () => {
-  const items = mapItems(
-    [
-      { ...row("connected", 3), id: "relay-live" },
-      { ...row("unreachable", 4), id: "relay-away" },
-      { ...row("connected", 1), id: "ssh", route: "ssh" },
-      { ...row("connected", 2), id: "here", route: "local", local: true },
-    ],
-    [{ id: "p", name: "phone", subline: "", detail: "", state: "online", browser: false }],
-  );
-  expect(items.map((item) => item.path)).toEqual(["relay", "relay", "direct", "local", "relay"]);
-  expect(mapCounts(items)).toEqual({ sealed: 2, direct: 1, terminals: 6 });
+  const items = mapItems([
+    { ...row("connected", 3), id: "relay-live" },
+    { ...row("unreachable", 4), id: "relay-away" },
+    { ...row("connected", 1), id: "ssh", route: "ssh" },
+    { ...row("connected", 2), id: "here", route: "local", local: true },
+  ]);
+  expect(items.map((item) => item.path)).toEqual(["relay", "relay", "direct", "local"]);
+  expect(mapCounts(items)).toEqual({ sealed: 1, direct: 1, terminals: 6 });
 });
 
 test("find matches every word of the query, case aside", () => {

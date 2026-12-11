@@ -1,4 +1,4 @@
-import { Button, SettingRow, TechnicalDetails } from "@doriface/ui";
+import { Button, SettingRow } from "@doriface/ui";
 import { Monitor, Server } from "lucide-react";
 import type { MemberEntry } from "../connection/mesh-connections.ts";
 import { formatAge } from "../workspace/model.ts";
@@ -55,7 +55,6 @@ function stateOf(entry: MemberEntry): string {
       return "Connecting";
     case "failed":
       return entry.state.settling === true ? "Settling" : "Offline";
-    case "host-failed":
     case "unconfigured":
       return "Offline";
   }
@@ -106,15 +105,6 @@ export function MeshMachineList({
                     <span>{`${stateOf(entry)} · Relay`}</span>
                     {entry.state.phase !== "open" && entry.lastSeen !== undefined ? (
                       <span className="block">{`Last seen ${formatAge(entry.lastSeen, Date.now())} ago`}</span>
-                    ) : null}
-                    {entry.state.phase === "host-failed" ? (
-                      <>
-                        <span className="block">{entry.state.failure.message}</span>
-                        <TechnicalDetails
-                          details={entry.state.failure.details}
-                          label={entry.target.hostName || entry.target.hostId}
-                        />
-                      </>
                     ) : null}
                     {skill.line}
                   </>

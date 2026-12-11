@@ -1,7 +1,7 @@
 import type { HcConnection } from "@doriface/client";
 import type { TemplateInfo } from "@doriface/protocol";
 import { MenuCaption, MenuItem, MenuSubmenu } from "@doriface/ui";
-import { Bot, FileText, FolderOpen, GitBranch, Globe, History, MonitorSmartphone, SquareTerminal } from "lucide-react";
+import { Bot, FileText, FolderOpen, GitBranch, History, MonitorSmartphone, SquareTerminal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useActionKeys } from "../keys/use-action-keys.ts";
 
@@ -29,12 +29,8 @@ export function NewTabMenu(props: {
   readonly onDiff: () => void;
   readonly onDevices: () => void;
   readonly onSessions: () => void;
-  /** A browser pane; given only where panes exist (the desktop app). */
-  readonly onBrowser?: () => void;
-  readonly openBrowserKeys?: readonly string[] | undefined;
 }) {
-  const { connection, newTabKeys, openFileKeys, onNew, onAgent, onFile, fileDisabled, onBrowser, openBrowserKeys } =
-    props;
+  const { connection, newTabKeys, openFileKeys, onNew, onAgent, onFile, fileDisabled } = props;
   const devicesKeys = useActionKeys("app.devices");
   const sessionsKeys = useActionKeys("app.sessions");
   const [agents, setAgents] = useState<readonly TemplateInfo[] | "failed" | null>(null);
@@ -87,15 +83,6 @@ export function NewTabMenu(props: {
       <MenuItem icon={<GitBranch />} disabled={fileDisabled} onClick={after(props.onDiff)}>
         Diff
       </MenuItem>
-      {onBrowser === undefined ? null : (
-        <MenuItem
-          icon={<Globe />}
-          {...(openBrowserKeys === undefined ? {} : { keys: openBrowserKeys })}
-          onClick={after(onBrowser)}
-        >
-          Browser
-        </MenuItem>
-      )}
       <MenuItem
         icon={<MonitorSmartphone />}
         {...(devicesKeys === undefined ? {} : { keys: devicesKeys })}

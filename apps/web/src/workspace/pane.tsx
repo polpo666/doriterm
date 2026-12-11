@@ -28,10 +28,8 @@ export interface PaneProps extends PaneFrameActions {
   readonly onEnd: (address: string, end: TerminalEnd) => void;
   /** The view showed that its program had already ended when it attached: there is no terminal left to type into. */
   readonly onEnded: (address: string, pid: number | null) => void;
-  /** The view's input path, for input from outside the pane (dictation); null once the view unmounts. */
+  /** The view's input path, for input from outside the pane; null once the view unmounts. */
   readonly onPort: (port: TerminalPort | null) => void;
-  /** Docked under the terminal, inside the card: the voice strip while this pane is dictated into. */
-  readonly dock?: ReactNode;
   readonly driver?: PaneDriver | null;
 }
 
@@ -52,7 +50,6 @@ export function Pane(props: PaneProps) {
     onEnd,
     onEnded,
     onPort,
-    dock,
     onSplit,
     onZoom,
     onClose,
@@ -132,7 +129,6 @@ export function Pane(props: PaneProps) {
           </KeepScreenOffline>
         </RegionBoundary>
       </div>
-      {dock}
     </PaneFrame>
   );
 }
