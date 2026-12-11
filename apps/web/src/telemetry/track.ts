@@ -28,12 +28,14 @@ const reportError = (error: unknown): void => console.error(`telemetry: ${String
  * stay out of the first paint's bundle (budget B10, perf/budgets.json).
  */
 function withRuntime(use: (runtime: Runtime) => void): void {
+  if (typeof __DORITERM_BUILD_WITH_TELEMETRY__ !== "undefined" && !__DORITERM_BUILD_WITH_TELEMETRY__) return;
   loading ??= import("./runtime.ts");
   loading.then(use).catch(reportError);
 }
 
 /** The journey events (first run, scans, notices, answers), loaded the same way. */
 function withJourney(use: (journey: Journey) => void): void {
+  if (typeof __DORITERM_BUILD_WITH_TELEMETRY__ !== "undefined" && !__DORITERM_BUILD_WITH_TELEMETRY__) return;
   journeyLoading ??= import("./journey-track.ts");
   journeyLoading.then(use).catch(reportError);
 }
@@ -59,6 +61,7 @@ export function trackFeatureUsed(
 
 /** Crash reporting follows the consent store; Sentry's chunk loads only once crash reports are allowed (crash-loader.ts). */
 export function startCrashReporting(): void {
+  if (typeof __DORITERM_BUILD_WITH_TELEMETRY__ !== "undefined" && !__DORITERM_BUILD_WITH_TELEMETRY__) return;
   withRuntime((runtime) => {
     followCrashReporting(runtime.telemetryConsentStore, async () => {
       const reporting = await import("./crash-reporting.ts");

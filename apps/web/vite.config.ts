@@ -85,6 +85,9 @@ export default defineConfig({
   define: {
     "import.meta.env.VITE_BUILD_VERSION": JSON.stringify(buildVersion),
     "import.meta.env.VITE_BUILD_SHA": JSON.stringify(process.env["DORIFACE_BUILD_COMMIT"] || ""),
+    __DORITERM_BUILD_WITH_TELEMETRY__: JSON.stringify(
+      !["0", "false"].includes(process.env["VITE_DORITERM_TELEMETRY_ENABLED"] ?? ""),
+    ),
   },
   resolve: {
     // The page and its workers must configure Zod before typevault constructs any schemas.

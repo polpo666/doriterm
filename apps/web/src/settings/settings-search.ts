@@ -63,18 +63,21 @@ const SECTION_WORDS: Readonly<Record<SectionId, readonly string[]>> = {
   ],
   keybindings: ["shortcuts", "shortcut", "bindings", "import keybindings"],
   voice: ["dictation", "dictate", "speech recognition", "microphone", "language"],
-  privacy: [
-    "diagnostics",
-    "telemetry",
-    "usage analytics",
-    "crash reports",
-    "sentry",
-    "otlp",
-    "opt out",
-    "forget",
-    "delete telemetry data",
-    "privacy policy",
-  ],
+  privacy:
+    typeof __DORITERM_BUILD_WITH_TELEMETRY__ === "undefined" || __DORITERM_BUILD_WITH_TELEMETRY__
+      ? [
+          "diagnostics",
+          "telemetry",
+          "usage analytics",
+          "crash reports",
+          "sentry",
+          "otlp",
+          "opt out",
+          "forget",
+          "delete telemetry data",
+          "privacy policy",
+        ]
+      : [],
 };
 
 /**

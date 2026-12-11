@@ -16,7 +16,7 @@ import {
  * the phone's first screen and the side navigation draw the same groups. `tile` colours the icon's tile under a coarse
  * pointer; a fine one draws the icon bare, as the Herdr desktop app does.
  */
-export const SECTIONS = [
+const ALL_SECTIONS = [
   {
     id: "device",
     label: "This device",
@@ -35,6 +35,11 @@ export const SECTIONS = [
   { id: "privacy", label: "Privacy", group: "More", tile: "coarse:bg-(--avatar-violet)", icon: <Shield /> },
 ] as const;
 
+export const SECTIONS: readonly SettingsSection[] =
+  typeof __DORITERM_BUILD_WITH_TELEMETRY__ === "undefined" || __DORITERM_BUILD_WITH_TELEMETRY__
+    ? ALL_SECTIONS
+    : ALL_SECTIONS.filter((entry) => entry.id !== "privacy");
+
 /** The sections as the navigation groups them, groups in order, each with its sections in order. */
 export function groupSections<Entry extends { readonly group: string }>(
   entries: readonly Entry[],
@@ -48,7 +53,7 @@ export function groupSections<Entry extends { readonly group: string }>(
   return groups;
 }
 
-export type SettingsSection = (typeof SECTIONS)[number];
+export type SettingsSection = (typeof ALL_SECTIONS)[number];
 export type SectionId = SettingsSection["id"];
 
 /** The id of the From a terminal group on Machines: connecting a machine joins it to your mesh, so they are one screen. */
