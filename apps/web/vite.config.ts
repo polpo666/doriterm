@@ -20,6 +20,14 @@ const buildVersion: string =
   (JSON.parse(readFileSync(new URL("../desktop/package.json", import.meta.url), "utf8")) as { version: string })
     .version;
 
+/** Settings and /build.json use the same metadata for this bundle. */
+const build = {
+  version: buildVersion,
+  sha: process.env["DORIFACE_BUILD_COMMIT"] || null,
+  repository: process.env["DORIFACE_BUILD_REPOSITORY"] || process.env["GITHUB_REPOSITORY"] || null,
+  builtAt: new Date().toISOString(),
+};
+
 /**
  * The web app manifest. `version` is not a standard member, so browsers ignore it, but the manifest already ships with
  * every build and is never cached stale (public/_headers), so `curl <origin>/manifest.webmanifest` says which build a
@@ -62,29 +70,26 @@ const themeColor = {
 };
 
 /**
- * /build.json names the version, the commit (sha) and the build time (builtAt) of this build: deploy-web.yml's gate reads it to deploy production only
- * forward (.github/scripts/deploy-web-gate.ts), and its readback asserts the sha is the commit just deployed. The sha is
- * DORIFACE_BUILD_COMMIT, which the deploy sets; a build without it names none. It is not precached, so a new commit
- * alone does not change sw.js.
+ * /build.json names the build the server is serving. The deploy gate uses its commit to prevent older builds from
+ * replacing newer ones. Settings reads the embedded values so an installed app reports the bundle it has loaded.
  */
 const buildInfo: Plugin = {
   name: "doriface-build-info",
   generateBundle() {
-    const sha = process.env["DORIFACE_BUILD_COMMIT"] || null;
-    const builtAt = new Date().toISOString();
     this.emitFile({
       type: "asset",
       fileName: "build.json",
-      source: `${JSON.stringify({ version: buildVersion, sha, builtAt })}\n`,
+      source: `${JSON.stringify(build)}\n`,
     });
   },
 };
 
 export default defineConfig({
-  // Settings > This device > Build names the bundle a Home Screen app runs, the same version and commit as /build.json.
   define: {
-    "import.meta.env.VITE_BUILD_VERSION": JSON.stringify(buildVersion),
-    "import.meta.env.VITE_BUILD_SHA": JSON.stringify(process.env["DORIFACE_BUILD_COMMIT"] || ""),
+    "import.meta.env.VITE_BUILD_VERSION": JSON.stringify(build.version),
+    "import.meta.env.VITE_BUILD_SHA": JSON.stringify(build.sha ?? ""),
+    "import.meta.env.VITE_BUILD_REPOSITORY": JSON.stringify(build.repository ?? ""),
+    "import.meta.env.VITE_BUILD_TIME": JSON.stringify(build.builtAt),
     __DORITERM_BUILD_WITH_TELEMETRY__: JSON.stringify(
       !["0", "false"].includes(process.env["VITE_DORITERM_TELEMETRY_ENABLED"] ?? ""),
     ),
