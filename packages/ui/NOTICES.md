@@ -2,6 +2,8 @@
 
 `@doriface/ui` draws a single-colour mark for what each terminal runs (`src/components/agent-marks.ts`). Every drawing comes from Simple Icons 16.38.1, Lucide (`lucide-react`), or our own omo mark.
 
+The Agents sidebar also uses seven colour SVGs from `@lobehub/icons-static-svg` 1.107.0 (Claude, Codex, Antigravity, Gemini, Amp, Kimi and Qwen). Copyright 2023 LobeHub; MIT licence: `src/components/agent-icons/LICENSE.txt`. Source: https://github.com/lobehub/lobe-icons.
+
 | kind        | source                                        | upstream name                                         | licence       |
 | ----------- | --------------------------------------------- | ----------------------------------------------------- | ------------- |
 | claude      | Simple Icons 16.38.1                          | `claude`                                              | CC0-1.0       |

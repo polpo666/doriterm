@@ -24,6 +24,7 @@ export { ShowGate, type ShowTiming } from "./lib/show-gate.ts";
 export { INDICATOR_MIN_MS, INDICATOR_TIMING, useShownAfter } from "./lib/use-shown-after.ts";
 export { AgentFold, type AgentFoldProps } from "./components/agent-fold.tsx";
 export { AgentMark, type AgentMarkProps } from "./components/agent-mark.tsx";
+export { AgentBrandMark } from "./components/agent-brand-mark.tsx";
 export { AGENT_MARKS, hasAgentMark, type AgentMarkEntry } from "./components/agent-marks.ts";
 export { AgentCard, type AgentCardProps } from "./components/agent-card.tsx";
 export { AgentRow, type Agent, type AgentRowProps } from "./components/agent-row.tsx";

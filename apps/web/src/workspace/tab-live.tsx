@@ -1,4 +1,4 @@
-import { AgentMark } from "@doriface/ui";
+import { AgentBrandMark } from "@doriface/ui";
 import type { ReactElement, ReactNode } from "react";
 import { markKind, type Session, terminalTitle } from "./model.ts";
 import { useShown } from "./use-shown.ts";
@@ -10,7 +10,7 @@ import { useShown } from "./use-shown.ts";
  */
 function FrontIcon({ terminal }: { readonly terminal: Session }) {
   const [now = terminal] = useShown([terminal], markKind);
-  return <AgentMark kind={markKind(now)} size={14} className="text-muted-foreground" decorative />;
+  return <AgentBrandMark kind={markKind(now)} size={14} className="shrink-0 text-muted-foreground" decorative />;
 }
 
 const fronts = new WeakMap<Session, ReactElement>();

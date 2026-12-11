@@ -1,7 +1,7 @@
 import { useRef, type ComponentProps, type ReactNode } from "react";
 import { cn } from "../lib/cn.ts";
 import { ROW_FEEL } from "../lib/row-feel.ts";
-import { AgentMark } from "./agent-mark.tsx";
+import { AgentBrandMark } from "./agent-brand-mark.tsx";
 import { brandKindOf, OwnerlessMark, PinnedMark, TodoProgress, todoLabel } from "./agent-row-parts.tsx";
 import {
   AGENT_TREE_DISCLOSURE_PX,
@@ -226,7 +226,7 @@ export function AgentRow({
           // 14 px, held 2 px after the status glyph rather than the row's 10 px gap: the glyph draws inside its 16 px box, so
           // the two read as one cluster, and the mark costs the row's texts 16 px, which a narrow row with a long machine
           // name can give and still keep five characters of each (#2746).
-          <AgentMark kind={brandKind} size={14} className="-ml-2 text-muted-foreground" />
+          <AgentBrandMark kind={brandKind} className="-ml-2 shrink-0 text-muted-foreground" />
         ) : null)}
       <span
         title={agent.name}
