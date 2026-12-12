@@ -1,5 +1,7 @@
 # Doriterm Design System
 
+Design screenshots are generated locally and excluded from Git. Image paths in this document and the historical QA reports identify capture outputs, not committed files. See [capture notes](docs/design/README.md).
+
 The single source of truth for Doriterm's look and behaviour. Tokens live in `packages/ui/src/styles`, the theme engine in `packages/ui/src/theme`, primitives in `packages/ui/src/components`. The showcase (`bun run --filter @doriface/ui showcase`) renders every primitive in every state and every screen below; `bun run --filter @doriface/ui capture` writes `docs/design/`.
 
 ## 0. Research Log

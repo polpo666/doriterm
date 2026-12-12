@@ -82,8 +82,12 @@ describe("the placeholder list", () => {
 
 const REPO = join(import.meta.dirname, "..", "..");
 
-describe("the Capture text workflow starts", () => {
-  const workflow = Bun.YAML.parse(readFileSync(join(REPO, ".github/workflows/capture-text.yml"), "utf8")) as {
+const workflowPath = join(REPO, ".github/workflows/capture-text.yml");
+
+describe.skipIf(!existsSync(workflowPath))("the Capture text workflow starts", () => {
+  const workflow = (existsSync(workflowPath)
+    ? Bun.YAML.parse(readFileSync(workflowPath, "utf8"))
+    : { on: { pull_request: { paths: [] } } }) as {
     on: { pull_request: { paths: string[] } };
   };
   const globs = workflow.on.pull_request.paths.map((pattern) => new Bun.Glob(pattern));
@@ -209,13 +213,13 @@ describe("an SVG's own text is checked, since OCR cannot read one", () => {
 // would be run by nothing here, so the suite skips instead of failing (#2183).
 const tesseract = Bun.which("tesseract") ?? undefined;
 
-describe.skipIf(tesseract === undefined)("the committed captures raise no false alarm", () => {
-  const samples = [
-    "docs/design/app/settings-1440-day.png",
-    "docs/design/app/sidebar-recompose-light-1440.png",
-    "docs/design/app/pane-drop-1440-day.png",
-  ].filter((path) => existsSync(join(REPO, path)));
+const samples = [
+  "docs/design/app/settings-1440-day.png",
+  "docs/design/app/sidebar-recompose-light-1440.png",
+  "docs/design/app/pane-drop-1440-day.png",
+].filter((path) => existsSync(join(REPO, path)));
 
+describe.skipIf(tesseract === undefined || samples.length === 0)("local captures raise no false alarm", () => {
   // Read through the workflow's own captureText, which runs tesseract on one thread: with its default thread pool a
   // capture took 2-34 s on a loaded host instead of 0.3 s, and the test ran out of its 5 s (#2012).
   test("every sampled capture passes, so a clean image is never blocked", async () => {

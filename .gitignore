@@ -17,3 +17,12 @@ test-results/
 .omo/
 bench-out/
 evidence-out/
+
+# Generated design captures stay local, not in Git history.
+/docs/design/**/*.png
+/docs/design/**/*.jpg
+/docs/design/**/*.jpeg
+/docs/design/**/*.webp
+/docs/design/**/*.gif
+/docs/design/**/*.svg
+/docs/design/**/*.avif

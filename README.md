@@ -40,11 +40,6 @@
   <b>1</b> sidebar for every machine
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/design/app/workspace-1440-4k-night.png" />
-  <img src="docs/design/app/workspace-1440-4k-day.png" alt="The workspace: spaces and a list of agents on the left, one of them waiting for an answer, and two terminals side by side." />
-</picture>
-
 ---
 
 **Doriterm puts the shells and coding agents on your machines in a browser tab or an installed app.** A host runs
@@ -76,8 +71,6 @@ without Doriterm re-implementing it. What crosses the network is a Noise session
   workspace.
 - **A git changes pane.** Diffs against HEAD, and a commit, in a pane.
 - **A Devices map.** Every machine shown in the map, with relayed links marked.
-  | Needs you, day theme | A terminal on a phone | | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | <img src="docs/design/app/agents-attention-1440-4k-day.png" width="620" alt="The agent list in the day theme, one agent waiting for approval" /> | <img src="docs/design/app/mobile-keys-bar-390-night.png" width="210" alt="A terminal on a phone, with a key bar for esc, ctrl, tab, ^C and ^D" /> |
 
 ## Install
 
