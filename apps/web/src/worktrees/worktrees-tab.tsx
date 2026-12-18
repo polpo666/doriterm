@@ -82,10 +82,13 @@ function NewWorktree({ onCreate }: { readonly onCreate: (branch: string) => Prom
         if (name === "" || busy) return;
         setBusy(true);
         setRefusal(null);
-        const reason = await onCreate(name);
-        setBusy(false);
-        setRefusal(reason);
-        if (reason === null) setBranch("");
+        try {
+          const reason = await onCreate(name);
+          setRefusal(reason);
+          if (reason === null) setBranch("");
+        } finally {
+          setBusy(false);
+        }
       }}
     >
       <div className="flex gap-2">
@@ -111,13 +114,14 @@ function NewWorktree({ onCreate }: { readonly onCreate: (branch: string) => Prom
 
 function RemoveDialog(props: {
   readonly row: WorktreeRow | null;
+  readonly removable: boolean;
   readonly onClose: () => void;
   readonly onRemove: (row: WorktreeRow) => Promise<string | null>;
 }) {
   const { row, onClose, onRemove } = props;
   const [busy, setBusy] = useState(false);
-  const [refusal, setRefusal] = useState<string | null>(null);
-  useEffect(() => setRefusal(null), [row]);
+  const [failure, setFailure] = useState<{ readonly row: WorktreeRow; readonly reason: string } | null>(null);
+  const refusal = failure?.row === row ? failure.reason : null;
   return (
     <Dialog
       open={row !== null}
@@ -134,13 +138,17 @@ function RemoveDialog(props: {
           <Button
             variant="destructive"
             loading={busy}
+            disabled={!props.removable}
             onClick={async () => {
-              if (row === null) return;
+              if (row === null || busy || !props.removable) return;
               setBusy(true);
-              const reason = await onRemove(row);
-              setBusy(false);
-              setRefusal(reason);
-              if (reason === null) onClose();
+              try {
+                const reason = await onRemove(row);
+                if (reason === null) onClose();
+                else setFailure({ row, reason });
+              } finally {
+                setBusy(false);
+              }
             }}
           >
             Remove
@@ -213,6 +221,13 @@ function WorktreesList({ connection, folder, on }: ListProps) {
       />
       <RemoveDialog
         row={removing}
+        removable={
+          removing !== null &&
+          rows.some(
+            (row) =>
+              row.tree.folder === removing.tree.folder && row.tree.branch === removing.tree.branch && row.keep === null,
+          )
+        }
         onClose={() => setRemoving(null)}
         onRemove={async (row) => {
           const done = await removeWorktree(connection, folder, row.tree.folder, on);

@@ -41,19 +41,27 @@ async function settled<T>(read: Promise<GitRead<T>>): Promise<GitRead<T>> {
 
 /** The checkouts of the repository holding `folder` on its machine, then their states, read again on `reread`. */
 export function useWorktrees(connection: HcConnection, folder: string, on: string | null): Worktrees {
-  const [shown, setShown] = useState<WorktreesShown>("reading");
-  const [states, setStates] = useState<readonly (WorktreeState | null)[] | undefined>(undefined);
+  // States are positional. A new list must never inherit the old list's clean rows.
+  const [snapshot, setSnapshot] = useState<Pick<Worktrees, "shown" | "states">>({
+    shown: "reading",
+    states: undefined,
+  });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     const read = async () => {
-      const list = mapped(await settled(run(connection, worktreesArgv(folder), on)), parseWorktrees);
-      if (!current) return;
-      setShown(list);
-      if (list.kind !== "read") return;
-      const folders = list.value.trees.map((tree) => tree.folder);
-      const done = await settled(run(connection, worktreeStatesArgv(folders), on));
-      if (current) setStates(done.kind === "read" ? parseWorktreeStates(done.value) : folders.map(() => null));
+      const reply = await settled(run(connection, worktreesArgv(folder), on));
+      if (current) {
+        const list = mapped(reply, parseWorktrees);
+        setSnapshot({ shown: list, states: undefined });
+        if (list.kind !== "read") return;
+        const folders = list.value.trees.map((tree) => tree.folder);
+        const done = await settled(run(connection, worktreeStatesArgv(folders), on));
+        if (current) {
+          const states = done.kind === "read" ? parseWorktreeStates(done.value) : folders.map(() => null);
+          setSnapshot({ shown: list, states });
+        }
+      }
     };
     void read();
     return () => {
@@ -61,5 +69,5 @@ export function useWorktrees(connection: HcConnection, folder: string, on: strin
     };
   }, [connection, folder, on, attempt]);
   const reread = useCallback(() => setAttempt((n) => n + 1), []);
-  return { shown, states, reread };
+  return { ...snapshot, reread };
 }
