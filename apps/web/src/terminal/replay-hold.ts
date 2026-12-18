@@ -21,6 +21,14 @@ export const REPLAY_QUIET_FLOOR_MS = 100;
  */
 export const PAINT_MAX_BYTES = 16 * 1024 * 1024;
 
+/**
+ * How long a hold waits for its stream's first bytes. Until they come there is nothing to time: over a throttled link
+ * the core's first paint can begin after a whole {@link REPLAY_CAP_MS} span, and a hold let go before it drew the paint
+ * piece by piece from the top of the history (#4085). Holding a view that has nothing written shows nothing either way,
+ * so the wait is long; it only bounds a stream that never brings a byte.
+ */
+export const REPLAY_FIRST_BYTES_MS = 10_000;
+
 /** What an attach replay needs from its view: the link's round trip, and how to hold the terminal's paint. */
 export interface ReplayOptions {
   /** The connection's smoothed round trip in ms, or undefined before it has one. */
@@ -68,6 +76,9 @@ export class ReplayHold {
   #lastSpan: number | null = null;
   #quiet: () => void = () => undefined;
   #cap: () => void = () => undefined;
+  #firstBytes: () => void = () => undefined;
+  /** The wait for the stream's first bytes ran out ({@link REPLAY_FIRST_BYTES_MS}). */
+  #waitedOut = false;
 
   constructor(deps: ReplayHoldDeps) {
     this.#deps = deps;
@@ -89,7 +100,9 @@ export class ReplayHold {
     this.#written = 0;
     this.#lastSpan = null;
     this.#paint = new FirstPaint();
+    this.#waitedOut = false;
     this.#spanFrom();
+    this.#firstBytesFrom();
     options.hold(true);
     this.#quietFrom();
   }
@@ -125,8 +138,10 @@ export class ReplayHold {
     this.#options = null;
     this.#quiet();
     this.#cap();
+    this.#firstBytes();
     this.#quiet = () => undefined;
     this.#cap = () => undefined;
+    this.#firstBytes = () => undefined;
     options.hold(false);
     this.#deps.ended(this.#written > 0);
     this.#written = 0;
@@ -163,8 +178,23 @@ export class ReplayHold {
     );
   }
 
-  /** A core's first paint has begun and its end mark is not written yet. */
+  #firstBytesFrom(): void {
+    this.#firstBytes = this.#deps.onTime(
+      REPLAY_FIRST_BYTES_MS,
+      () => {
+        this.#waitedOut = true;
+        if (this.#paint.state === "unknown") this.end();
+      },
+      () => this.#firstBytesFrom(),
+    );
+  }
+
+  /**
+   * The hold is the paint's, not the timing's: a core's first paint has begun and its end mark is not written yet, or
+   * the stream has not yet shown whether it opens with one (its first bytes are still coming, #4085).
+   */
   #painting(): boolean {
-    return this.#paint.state === "painting";
+    const state = this.#paint.state;
+    return state === "painting" || (state === "unknown" && !this.#waitedOut);
   }
 }

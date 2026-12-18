@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { FRAME_BYTES, OutputPacer } from "./output-pacer.ts";
 import { FIRST_PAINT_END, FIRST_PAINT_END_SET, FIRST_PAINT_START } from "@doriface/client";
-import { PAINT_MAX_BYTES } from "./replay-hold.ts";
+import { PAINT_MAX_BYTES, REPLAY_FIRST_BYTES_MS } from "./replay-hold.ts";
 import { bytes, CLOSE, KIB, manualFrames, manualTimers, OPEN, text } from "./output-pacer.test-support.ts";
 
 /** A pacer in an attach replay, on manual frames and timers, recording what it writes and each hold. */
@@ -227,7 +227,7 @@ describe("OutputPacer holding an attach replay (D5)", () => {
     const events: string[] = [];
     pacer.onWrite(() => events.push("write"));
     pacer.replay({ srtt: () => 300, hold: (held) => events.push(held ? "hold" : "release") });
-    timers.advance(500);
+    timers.advance(REPLAY_FIRST_BYTES_MS);
     expect(events).toEqual(["hold", "release"]);
     pacer.push(bytes(KIB));
     frames.nextFrame();
@@ -270,7 +270,7 @@ describe("OutputPacer holding an attach replay (D5)", () => {
 
   test("after a reattach replay, a backlog is caught up in one frame", () => {
     const { frames, timers, written, holds, pacer } = replaying(300);
-    timers.advance(500);
+    timers.advance(REPLAY_FIRST_BYTES_MS);
     expect(holds).toEqual([true, false]);
     pacer.push(bytes(100 * KIB));
     frames.nextFrame();
@@ -336,6 +336,31 @@ describe("OutputPacer holding an attach replay (D5)", () => {
     pacer.push(bytes(PAINT_MAX_BYTES - FIRST_PAINT_START.length - 1));
     expect(holds).toEqual([true]);
     pacer.push(bytes(1));
+    expect(holds).toEqual([true, false]);
+  });
+
+  test("a hold waits for the stream's first bytes, however long a slow link takes to bring them, so the paint that follows is held whole (#4085)", () => {
+    const { frames, timers, holds, pacer } = replaying(300);
+    // Over a throttled link the core's paint can start arriving after a whole span and many quiet windows: nothing is
+    // written yet, so there is nothing to time; the hold must still be in place when the paint begins.
+    timers.advance(REPLAY_FIRST_BYTES_MS - 1);
+    expect(holds).toEqual([true]);
+    pacer.push(FIRST_PAINT_START);
+    for (let piece = 0; piece < 4; piece += 1) {
+      timers.advance(1000);
+      pacer.push(bytes(16 * KIB));
+    }
+    expect(holds).toEqual([true]);
+    expect(frames.frames).toHaveLength(0);
+    pacer.push(FIRST_PAINT_END);
+    expect(holds).toEqual([true, false]);
+  });
+
+  test("a stream that brings no bytes at all is let go once the first-bytes wait runs out (#4085)", () => {
+    const { timers, holds } = replaying(300);
+    timers.advance(REPLAY_FIRST_BYTES_MS - 1);
+    expect(holds).toEqual([true]);
+    timers.advance(1);
     expect(holds).toEqual([true, false]);
   });
 
