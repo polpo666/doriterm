@@ -65,9 +65,14 @@ export function openWebSocketLink(
     }, timeoutMs);
     const onAbort = (): void => {
       stop();
+      if (opened) {
+        // An open link closes as link.close() does: the host reads a deliberate 1000, and the close listeners run (#1841).
+        socket.close(1000);
+        return;
+      }
       ended = true;
       socket.close();
-      if (!opened) reject(new LinkAbortedError(`the ${url} attempt was cancelled`));
+      reject(new LinkAbortedError(`the ${url} attempt was cancelled`));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
 
