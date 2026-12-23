@@ -49,8 +49,9 @@ export async function startHost(options: HostOptions): Promise<Host> {
     const host = await serve(options, hcVersion, (name, stop, kill) =>
       parts.push(kill === undefined ? { name, stop } : { name, stop, kill }),
     );
-    // In the background, so a slow download never holds up the host; terminals keep running through the core restart.
-    keepHostCoreCurrent(options, hcVersion);
+    // A local-only host must never contact the release mirror. Other hosts follow
+    // the signed latest core in the background while terminals keep running.
+    if (options.localOnly !== true) keepHostCoreCurrent(options, hcVersion);
     return host;
   } catch (error) {
     await stopStarted(parts, options.log);

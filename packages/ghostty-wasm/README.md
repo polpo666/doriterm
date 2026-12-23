@@ -32,6 +32,7 @@ archive digest recorded rather than checked. Commit only a pinned build: to move
 | `ghostty/0004` | Makes the stream's `print` and `csiDispatch` public for the export layer's fast paths.                                                                     |
 | `ghostty/0005` | Caps resident Kitty image and placement metadata at 4096 each on WebAssembly, whose memory never shrinks; see below for what happens at the cap.           |
 | `ghostty/0006` | Allocates WebAssembly pages from one exact-size heap that merges freed ranges; Zig's allocator gave a page grown past 512 KiB a 1 MiB slot.                |
+| `ghostty/0007` | A row erased from its first column (EL 0 there, EL 2, ED 1, ED 2) no longer continues the row above, so copy and reflow keep what is written there apart.  |
 | `wterm/0001`   | Ports the export layer to Zig 0.17 and the Ghostty v1.4.0 API (`std.Io`, terminal stream effects, compressed pages, image data union, glyph protocol APC). |
 | `wterm/0002`   | Answers the OSC 7501 Program Status probe and keeps the root status record, readable through `get_program_status_*`.                                       |
 | `wterm/0003`   | Exports visible Kitty Unicode placeholder runs from the grid, including history, without painting their codepoints as text.                                |

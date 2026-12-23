@@ -9,23 +9,24 @@ export function MeshDevice({
   mesh,
   fingerprint,
   installed,
-  online,
+  entries,
   onLeave,
 }: {
   readonly name: string;
   readonly mesh: string;
   readonly fingerprint: string;
   readonly installed: boolean;
-  readonly online: number;
+  readonly entries: readonly MemberEntry[];
   readonly onLeave: () => void;
 }) {
+  const online = entries.filter(({ state }) => state.phase === "open" && state.resuming !== true).length;
   return (
     <SettingRow
       title={name}
       description={
         <>
           <span className="block">{installed ? "Home-screen app" : "Browser"}</span>
-          <span className="block">{`Member of ${mesh} · ${online} machines online`}</span>
+          <span className="block">{`Member of ${mesh} · ${online} ${online === 1 ? "machine" : "machines"} online`}</span>
           <details className="mt-1">
             <summary className="cursor-pointer">Details</summary>
             <span className="font-mono [overflow-wrap:anywhere]">{fingerprint}</span>
@@ -50,7 +51,8 @@ export function sortedMachines(entries: readonly MemberEntry[]): readonly Member
 function stateOf(entry: MemberEntry): string {
   switch (entry.state.phase) {
     case "open":
-      return "Online";
+      // A session being carried on over a new socket is not online yet: the row says what the status bar says (#2421).
+      return entry.state.resuming === true ? "Reconnecting" : "Online";
     case "connecting":
       return "Connecting";
     case "failed":

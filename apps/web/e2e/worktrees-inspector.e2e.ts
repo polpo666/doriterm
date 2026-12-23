@@ -1,3 +1,4 @@
+import { routeHcSocket } from "./hc-socket.ts";
 import { atRest } from "./at-rest.ts";
 import type { Locator, Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
@@ -165,4 +166,39 @@ test("a folder outside git says so with Retry, never an empty list (#3209)", asy
   await expect(page.getByText("No worktrees here")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("not a git repository", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+});
+
+test("a refreshed list never offers Remove using another checkout's clean state", async ({ page }) => {
+  const { dir, feat } = seeded();
+  const link = await routeHcSocket(page);
+  const list = await worktreesFor(page, dir);
+  await expect(list.locator('[data-slot="worktree-state"]')).toHaveText(STATES);
+  git(dir, "worktree", "remove", feat);
+
+  // The remaining dirty checkout moved into the clean one's slot. Hold the two new states in flight.
+  const release = link.holdFromHost(Buffer.from("0\t-\t-\x001\t-\t-\x00").toString("base64"));
+  try {
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(list.getByRole("button", { name: /^feat,/ })).toHaveCount(0);
+    await expect(list.getByRole("button", { name: "Remove fix" })).toHaveCount(0);
+    await expect(list.locator('[data-slot="worktree-state"]')).toHaveText(["", ""]);
+  } finally {
+    release();
+  }
+  await expect(list.locator('[data-slot="worktree-state"]')).toHaveText(["Clean", "1 changed"]);
+});
+
+test("an open removal confirmation respects changes reported on focus", async ({ page }) => {
+  const { dir, feat } = seeded();
+  const list = await worktreesFor(page, dir);
+  await list.getByRole("button", { name: "Remove feat" }).click();
+  const dialog = page.getByRole("dialog", { name: "Remove worktree feat?" });
+  await expect(dialog.getByRole("button", { name: "Remove" })).toBeEnabled();
+  writeFileSync(join(feat, "README.md"), "# changed\n");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.locator('[data-slot="worktree-state"]')).toHaveText(["Clean", "1 changed · 1 ahead", "1 changed"]);
+  await expect(dialog.getByRole("button", { name: "Remove" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(existsSync(feat)).toBe(true);
 });
